@@ -4,7 +4,8 @@ import { Text, Chip, Icon, ActivityIndicator, Surface, useTheme } from 'react-na
 import { FontAwesome6 } from '@expo/vector-icons';
 import Sortable from 'react-native-sortables';
 import { TRACKERS, TRACKER_IDS, trackerStatus, type TrackerId } from '../services/gazelle';
-import TrackerStatusChips, { formatBounty } from './TrackerStatusChips';
+import { formatBounty } from '../services/status';
+import TrackerStatusChips from './TrackerStatusChips';
 import type { Album, TrackerStatus } from '../types';
 
 const frogGifs = [

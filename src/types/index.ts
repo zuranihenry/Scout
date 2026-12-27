@@ -13,6 +13,7 @@ export interface Album {
   format: string[];
   catalogNumber: string;
   country?: string;
+  formatQty?: number;           // Count of the first carrier, saved when above one
   addedAt: number;
   redStatus?: TrackerStatus;
   opsStatus?: TrackerStatus;
