@@ -31,6 +31,8 @@ interface Tracker {
   authorization: (apiKey: string) => string;
   // Failed logins come back as HTTP 200 with an error message
   jsonAuthErrors: boolean;
+  // A rejected key can be tried again on request
+  authRetry: boolean;
   forbiddenMessage: string;
   media: Record<string, string>;               // Discogs format name to media
   releaseTypes: Record<string, number>;        // Discogs format description to release type
@@ -54,6 +56,7 @@ export const TRACKERS: Record<TrackerId, Tracker> = {
     rateLimitPause: 10_000,
     authorization: (apiKey) => apiKey,
     jsonAuthErrors: false,
+    authRetry: true,
     forbiddenMessage: 'The RED API key is not authorised for this action. Please make sure it is enabled for Torrents and Requests.',
     media: {
       'CD': 'CD', 'CDr': 'CD',
@@ -89,6 +92,8 @@ export const TRACKERS: Record<TrackerId, Tracker> = {
     actionLimits: { artist: [15, 30], browse: [5, 10], requests: [5, 60], torrentgroup: [15, 60] },
     authorization: (apiKey) => `token ${apiKey}`,
     jsonAuthErrors: true,
+    // Repeated failed logins count towards an IP ban here
+    authRetry: false,
     forbiddenMessage: 'OPS refused the request. Log in to OPS in a browser to check your account.',
     media: {
       'CD': 'CD', 'CDr': 'CD',
@@ -156,14 +161,17 @@ export class TrackerAuthError extends Error {
   constructor(
     tracker: TrackerId,
     message = `The ${TRACKERS[tracker].name} API key is invalid. Requests are paused to prevent an IP ban. Change your API key in Settings.`,
+    banned = false,
   ) {
     super(message);
     this.name = 'TrackerAuthError';
     this.title = 'Careful now...';
     this.tracker = tracker;
+    this.banned = banned;
   }
   title: string;
   tracker: TrackerId;
+  banned: boolean;  // The tracker banned the IP address, the key itself may be fine
 }
 
 export class TrackerForbiddenError extends Error {
@@ -202,13 +210,23 @@ interface LimiterState {
   // Set when the tracker rate limits us, holding every request until its window has passed
   pausedUntil: number;
   blockedApiKey: string | null;
+  banned: boolean;  // The block came from an IP ban rather than a rejected key
   actionWindow: { end: number; count: number };
 }
 
 const limiters: Record<TrackerId, LimiterState> = {
-  red: { requestTimestamps: [], pausedUntil: 0, blockedApiKey: null, actionWindow: { end: 0, count: 0 } },
-  ops: { requestTimestamps: [], pausedUntil: 0, blockedApiKey: null, actionWindow: { end: 0, count: 0 } },
+  red: { requestTimestamps: [], pausedUntil: 0, blockedApiKey: null, banned: false, actionWindow: { end: 0, count: 0 } },
+  ops: { requestTimestamps: [], pausedUntil: 0, blockedApiKey: null, banned: false, actionWindow: { end: 0, count: 0 } },
 };
+
+/** Let a rejected key through again. */
+export function unblockTracker(tracker: TrackerId): void {
+  limiters[tracker].blockedApiKey = null;
+}
+
+function ipBanError(t: Tracker): TrackerAuthError {
+  return new TrackerAuthError(t.id, `${t.name} has banned your IP address, so requests are paused. Check your account on the site.`, true);
+}
 
 /** Retry-After is in whole seconds, so wait one more to cover the rounding. */
 function retryAfterMs(t: Tracker, res: Response): number {
@@ -227,7 +245,7 @@ async function rateLimitedFetch(
   // Check again after every wait, since other callers may have taken the free slot
   while (true) {
     if (state.blockedApiKey !== null && state.blockedApiKey === apiKey) {
-      throw new TrackerAuthError(t.id);
+      throw state.banned ? ipBanError(t) : new TrackerAuthError(t.id);
     }
     const now = Date.now();
     while (state.requestTimestamps.length > 0 && state.requestTimestamps[0]! <= now - t.rateWindow) {
@@ -263,6 +281,7 @@ async function rateLimitedFetch(
   }
   if (res.status === 401) {
     state.blockedApiKey = apiKey;
+    state.banned = false;
     throw new TrackerAuthError(t.id);
   }
   if (res.status === 403) {
@@ -289,11 +308,13 @@ async function readJson<T extends { status: string; error?: string }>(t: Tracker
     // Every failed login counts towards an IP ban, so stop after the first one
     if (/invalid token|invalid authorization type/i.test(error)) {
       state.blockedApiKey = apiKey;
+      state.banned = false;
       throw new TrackerAuthError(t.id);
     }
     if (/ip address has been banned/i.test(error)) {
       state.blockedApiKey = apiKey;
-      throw new TrackerAuthError(t.id, `${t.name} has banned your IP address, so requests are paused. Check your account on the site.`);
+      state.banned = true;
+      throw ipBanError(t);
     }
     if (/insufficient privileges/i.test(error)) {
       throw new TrackerForbiddenError(t.id);
