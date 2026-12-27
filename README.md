@@ -24,7 +24,7 @@ See the [releases](https://github.com/frog-tools/Scout/releases) page of this pr
 
 In the app's Settings tab:
 
-- **Discogs API** - Add a [personal access token](https://www.discogs.com/settings/developers) to increase the API rate limit
+- **Discogs API** - Add a [personal access token](https://www.discogs.com/settings/developers). Discogs requires one for every request, so lookups don't work without it
 - **RED API** - Add an API key (generated in your RED user settings, must have Torrents and Requests permissions) to enable upload/request checking
 - **OPS API** - Add an API token (created in your OPS user settings) to check releases on Orpheus. Scout keeps to OPS's limit of 5 API requests per 10 seconds, and stops calling OPS after a failed login until the token is changed
 

@@ -56,7 +56,7 @@ export default function SettingsScreen() {
             style={[styles.hint, { color: theme.colors.onSurfaceVariant }]}
             onPress={() => Linking.openURL('https://www.discogs.com/settings/developers')}
           >
-            Get a token at discogs.com/settings/developers. Adding a token increases the API rate limit.
+            Get a token at discogs.com/settings/developers. Discogs requires one for every lookup.
           </Text>
           {settings.discogsToken.length > 0 && (
             <Text

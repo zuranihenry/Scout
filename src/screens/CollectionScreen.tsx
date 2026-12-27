@@ -21,7 +21,7 @@ import {
   TrackerUnavailableError,
   type TrackerId,
 } from '../services/gazelle';
-import { fetchReleaseDetail, searchByBarcode, discogsErrorMessage } from '../services/discogs';
+import { fetchReleaseDetail, searchByBarcode, discogsErrorMessage, DiscogsError } from '../services/discogs';
 import { albumFromRelease } from '../services/album';
 import { DEFAULT_LIST_ID, albumListId, countByList, findList } from '../services/lists';
 import AlbumCard from '../components/AlbumCard';
@@ -211,7 +211,13 @@ export default function CollectionScreen() {
           }
         }));
         if (results.some(Boolean)) updated++;
-      } catch {
+      } catch (err) {
+        // Every other release would fail the same way
+        if (err instanceof DiscogsError && err.status === 401) {
+          setSnackbar(discogsErrorMessage(err, ''));
+          stopped = true;
+          break;
+        }
         // Continue with remaining items on other failures
       } finally {
         setCheckingIds((prev) => {

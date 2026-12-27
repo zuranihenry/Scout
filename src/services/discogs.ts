@@ -11,9 +11,9 @@ const BASE_URL = 'https://api.discogs.com';
 const USER_AGENT = `Scout/${appVersion}`;
 
 function headers(token?: string): HeadersInit {
-  const h: HeadersInit = { 'User-Agent': USER_AGENT };
-  if (token) h['Authorization'] = `Discogs token=${token}`;
-  return h;
+  // Discogs answers 401 to every request without a token, so don't send it
+  if (!token) throw new DiscogsError(401);
+  return { 'User-Agent': USER_AGENT, Authorization: `Discogs token=${token}` };
 }
 
 export class DiscogsError extends Error {
@@ -27,7 +27,7 @@ export class DiscogsError extends Error {
 
 export function discogsErrorMessage(err: unknown, fallback: string): string {
   if (!(err instanceof DiscogsError)) return fallback;
-  if (err.status === 401) return 'Discogs rejected the request. Check your Discogs token in Settings.';
+  if (err.status === 401) return 'Discogs needs a valid token. Add or check it in Settings.';
   if (err.status === 429) return 'Discogs rate limit reached. Try again shortly.';
   return fallback;
 }
@@ -84,7 +84,7 @@ export function stripDiscogsDisambiguator(name: string): string {
 /**
  * Fetch full release details from Discogs.
  * Returns null if the release 404s (used as step 2 validation).
- * Throws DiscogsError on rate limiting and server errors.
+ * Throws DiscogsError on a missing or rejected token, rate limiting and server errors.
  */
 export async function fetchReleaseDetail(
   releaseId: number,
@@ -92,7 +92,7 @@ export async function fetchReleaseDetail(
 ): Promise<DiscogsReleaseDetail | null> {
   const url = `${BASE_URL}/releases/${releaseId}`;
   const res = await fetch(url, { headers: headers(token) });
-  if (res.status === 429 || res.status >= 500) throw new DiscogsError(res.status);
+  if (res.status === 401 || res.status === 429 || res.status >= 500) throw new DiscogsError(res.status);
   if (!res.ok) return null;
 
   const data = await res.json();

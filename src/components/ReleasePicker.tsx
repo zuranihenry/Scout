@@ -169,7 +169,7 @@ export default function ReleasePicker({
   // Once the filters leave a few candidates, fetch their details so the disc
   // search can also match identifiers and notes. One request at a time to go
   // easy on Discogs' rate limit; editing the search retries after a 429.
-  const detailLimit = token ? 20 : 10;
+  const detailLimit = 20;
   const prefetchKey = query.trim() && filtered.length <= detailLimit
     ? filtered.map((c) => c.id).join(',')
     : '';
@@ -193,6 +193,8 @@ export default function ReleasePicker({
             if (!cancelled) setPrefetchState('limited');
             return;
           }
+          // A rejected token fails for every release
+          if (err instanceof DiscogsError && err.status === 401) break;
         }
       }
       if (!cancelled) setPrefetchState('idle');
