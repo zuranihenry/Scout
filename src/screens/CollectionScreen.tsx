@@ -509,6 +509,9 @@ export default function CollectionScreen() {
             scrollableRef={scrollRef}
             customHandle
             dragActivationDelay={0}
+            dragActivationDistance={0}
+            // Only the handle starts a drag, so a fast pull must not count as a scroll
+            dragActivationFailOffset={Infinity}
             sortEnabled={!selectionMode && !refreshing}
             activeItemScale={1}
             activeItemOpacity={0.9}

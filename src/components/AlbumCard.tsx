@@ -200,7 +200,12 @@ function AlbumCard({
         </View>
         {!selectionMode && (
           <Sortable.Handle>
-            <View style={styles.dragHandle} accessibilityLabel="Drag to reorder">
+            {/* Takes the touch so resting on the handle doesn't long-press the card */}
+            <View
+              style={styles.dragHandle}
+              accessibilityLabel="Drag to reorder"
+              onStartShouldSetResponder={() => true}
+            >
               <Icon source="drag" size={24} color={theme.colors.onSurfaceVariant} />
             </View>
           </Sortable.Handle>
