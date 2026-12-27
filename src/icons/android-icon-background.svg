@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="sky-fill" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="59">
+      <stop offset="0" stop-color="#dc0500"/>
+      <stop offset="1" stop-color="#c00400"/>
+    </linearGradient>
+  </defs>
+
+  <rect id="sky" width="108" height="108" fill="url(#sky-fill)"/>
+</svg>

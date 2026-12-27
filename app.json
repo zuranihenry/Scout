@@ -8,7 +8,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.frogtools.scout"
+      "bundleIdentifier": "app.frogtools.scout",
+      "icon": "./assets/ios-icon.icon"
     },
     "plugins": [
       [

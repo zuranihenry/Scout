@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky-fill" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="640">
+      <stop offset="0" stop-color="#dc0500"/>
+      <stop offset="1" stop-color="#c00400"/>
+    </linearGradient>
+    <linearGradient id="glow-fill" gradientUnits="userSpaceOnUse" x1="0" y1="224" x2="0" y2="640">
+      <stop offset="0" stop-color="#fbed32"/>
+      <stop offset="1" stop-color="#f0661b"/>
+    </linearGradient>
+  </defs>
+
+  <rect id="sky" width="1024" height="1024" fill="url(#sky-fill)"/>
+  <path id="glow" fill="url(#glow-fill)" d="M96 640A416 416 0 0 1 928 640Z"/>
+
+  <g id="disc">
+    <path id="rim" fill="#2e2e2e" d="M128 640A384 384 0 0 1 896 640L860 640A348 348 0 0 0 164 640Z"/>
+    <path id="face" fill="#f6e5e5" d="M164 640A348 348 0 0 1 860 640L664 640A152 152 0 0 0 360 640Z"/>
+    <path id="hub" fill="#f8f8f8" d="M392 640A120 120 0 0 1 632 640L576 640A64 64 0 0 0 448 640Z"/>
+    <path id="ray-inner" fill="#fbed32" d="M630.45 312.78A348 348 0 0 1 691.75 342.02L590.51 509.85A152 152 0 0 0 563.74 497.08Z"/>
+    <path id="ray-mid" fill="#febd18" d="
+      M563.44 295.82A348 348 0 0 1 630.45 312.78L563.74 497.08A152 152 0 0 0 534.47 489.67Z
+      M691.75 342.02A348 348 0 0 1 748 384.25L615.08 528.29A152 152 0 0 0 590.51 509.85Z"/>
+    <path id="ray-outer" fill="#f04f00" d="
+      M490.15 292.69A348 348 0 0 1 563.44 295.82L534.47 489.67A152 152 0 0 0 502.46 488.3Z
+      M748 384.25A348 348 0 0 1 795.66 438.41L635.9 551.95A152 152 0 0 0 615.08 528.29Z"/>
+  </g>
+
+  <g id="ground">
+    <rect id="base" y="640" width="1024" height="384" fill="#720000"/>
+    <path id="stripes" fill="#b82600" d="
+      M-48 640H112L-538 848H-958Z
+      M192 640H272L-118 848H-328Z
+      M304 640H368L134 848H-34Z
+      M400 640H432L302 848H218Z
+      M464 640H496L448 1024H320Z
+      M528 640H560L704 1024H576Z
+      M608 640H672L932 848H764Z
+      M704 640H736L1100 848H1016Z
+      M768 640H832L1352 848H1184Z
+      M912 640H1072L1982 848H1562Z"/>
+  </g>
+</svg>
