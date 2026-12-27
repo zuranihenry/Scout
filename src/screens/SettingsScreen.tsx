@@ -206,6 +206,16 @@ export default function SettingsScreen() {
                   color: theme.colors.primary
                 }}
               >GitHub</Text>.{'\n\n'}
+              Data provided by&nbsp;
+              <Text
+                onPress={() => Linking.openURL('https://www.discogs.com')}
+                style={{
+                  color: theme.colors.primary
+                }}
+              >Discogs</Text>.{'\n\n'}
+            </Text>
+            <Text variant="bodySmall" style={styles.dialogText}>
+              {"This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs. 'Discogs' is a trademark of Zink Media, LLC."}{'\n'}
             </Text>
             <Text variant="bodyMedium" style={styles.dialogText}>{settings.frogModeFound ? "You have found Frog Mode." : "You have not found Frog Mode yet." }</Text>
           </Dialog.Content>
