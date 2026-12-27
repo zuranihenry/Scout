@@ -6,6 +6,7 @@ interface SettingsContextValue {
   settings: Settings;
   updateToken: (token: string) => void;
   updateThemeMode: (mode: ThemeMode) => void;
+  updateSystemColors: (value: boolean) => void;
   updateRedApiKey: (key: string) => void;
   updateOpsApiKey: (key: string) => void;
   setFrogMode: (enabled: boolean) => void;
@@ -15,7 +16,7 @@ interface SettingsContextValue {
 const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
-  const [settings, setSettings] = useState<Settings>({ discogsToken: '', themeMode: 'system', redApiKey: '', opsApiKey: '', frogModeActive: false, frogModeFound: false });
+  const [settings, setSettings] = useState<Settings>({ discogsToken: '', themeMode: 'system', redApiKey: '', opsApiKey: '', frogModeActive: false, frogModeFound: false, systemColors: true });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -36,6 +37,14 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const updateThemeMode = useCallback((mode: ThemeMode) => {
     setSettings((prev) => {
       const next = { ...prev, themeMode: mode } as Settings;
+      saveSettings(next);
+      return next;
+    });
+  }, []);
+
+  const updateSystemColors = useCallback((value: boolean) => {
+    setSettings((prev) => {
+      const next = { ...prev, systemColors: value } as Settings;
       saveSettings(next);
       return next;
     });
@@ -66,7 +75,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <SettingsContext.Provider value={{ settings, updateToken, updateThemeMode, updateRedApiKey, updateOpsApiKey, setFrogMode, isLoading }}>
+    <SettingsContext.Provider value={{ settings, updateToken, updateThemeMode, updateSystemColors, updateRedApiKey, updateOpsApiKey, setFrogMode, isLoading }}>
       {children}
     </SettingsContext.Provider>
   );

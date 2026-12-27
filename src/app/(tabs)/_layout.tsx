@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react';
 import { Keyboard, Platform } from 'react-native';
-import { useTheme } from 'react-native-paper';
 import { usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { usePalette } from '../../theme/palette';
 
 export default function TabLayout() {
-  const theme = useTheme();
+  const palette = usePalette();
   const pathname = usePathname();
 
   // Leaving a tab ends text editing, which saves the API key fields
@@ -13,23 +13,11 @@ export default function TabLayout() {
     Keyboard.dismiss();
   }, [pathname]);
 
-  // iOS keeps the system bar and only gets the tint
-  const barColors = Platform.OS === 'android' ? {
-    backgroundColor: theme.colors.elevation.level2,
-    indicatorColor: theme.colors.secondaryContainer,
-    rippleColor: theme.colors.surfaceDisabled, // onSurface at 12%
-    iconColor: { default: theme.colors.onSurfaceVariant, selected: theme.colors.onSecondaryContainer },
-    labelStyle: {
-      default: { color: theme.colors.onSurfaceVariant },
-      selected: { color: theme.colors.onSurface },
-    },
-  } : undefined;
-
-  // The bar follows the theme chosen in Settings, not the system's
-  const colorScheme = theme.dark ? 'dark' : 'light';
+  // On Android the bar follows the theme chosen in Settings, not the system's
+  const colorScheme = Platform.OS === 'android' ? (palette.dark ? 'dark' : 'light') : undefined;
 
   return (
-    <NativeTabs tintColor={theme.colors.primary} unstable_nativeProps={{ colorScheme }} {...barColors}>
+    <NativeTabs {...palette.tabBar} unstable_nativeProps={{ colorScheme }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf={{ default: 'square.stack', selected: 'square.stack.fill' }} md="stacks" />
         <NativeTabs.Trigger.Label>Collection</NativeTabs.Trigger.Label>

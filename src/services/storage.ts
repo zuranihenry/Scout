@@ -29,6 +29,7 @@ const DEFAULT_SETTINGS: Settings = {
   opsApiKey: '',
   frogModeActive: false,
   frogModeFound: false,
+  systemColors: true,
 };
 
 export async function loadCollection(): Promise<Album[]> {

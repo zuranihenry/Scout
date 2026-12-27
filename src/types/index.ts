@@ -1,3 +1,5 @@
+import type { ColorValue } from 'react-native';
+
 // -- Album (persisted) ----------------------------------------------
 
 export interface Album {
@@ -223,4 +225,37 @@ export interface Settings {
   opsApiKey: string;
   frogModeActive: boolean;
   frogModeFound: boolean;
+  systemColors: boolean;
+}
+
+export interface Palette {
+  dark: boolean;
+  // Plain strings, SVG can't take platform colors
+  accent: string;
+  solid: string;
+  onSolid: string;
+  tagTint: string;
+  tagTintCard: string;
+  onTagTint: string;
+  ground: string;
+  edge: string;
+  line: string;
+  lineFaint: string;
+  crate: string;
+  sleeve: string;
+  sleeveLine: string;
+  placeholder: string;
+  text: ColorValue;
+  muted: ColorValue;
+  quiet: ColorValue;
+  faint: ColorValue;
+  accentText: ColorValue;
+  tabBar: {
+    tintColor: string;
+    backgroundColor?: string;
+    indicatorColor?: string;
+    rippleColor?: string;
+    iconColor?: { default: string; selected: string };
+    labelStyle?: { default: { color: string }; selected: { color: string } };
+  };
 }

@@ -1,17 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { View, Image, StyleSheet, ScrollView, Linking } from 'react-native';
-import { Text, TextInput, List, Divider, RadioButton, Portal, Dialog, Button, useTheme } from 'react-native-paper';
+import { Text, TextInput, List, Divider, RadioButton, Switch, Portal, Dialog, Button, useTheme } from 'react-native-paper';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { version as appVersion } from '../../package.json';
 import { useSettings } from '../context/SettingsContext';
 import { useCollection } from '../context/CollectionContext';
+import { hasSystemColors } from '../theme';
 import type { ThemeMode } from '../types';
 
 const appIcon = require('../../assets/play-store-icon.png');
 
 export default function SettingsScreen() {
   const theme = useTheme();
-  const { settings, updateToken, updateThemeMode, updateRedApiKey, updateOpsApiKey, setFrogMode } = useSettings();
+  const { settings, updateToken, updateThemeMode, updateSystemColors, updateRedApiKey, updateOpsApiKey, setFrogMode } = useSettings();
   const { albums } = useCollection();
   const [aboutVisible, setAboutVisible] = useState(false);
   // Keys are saved when editing ends, so a half-typed key is never used
@@ -147,6 +148,15 @@ export default function SettingsScreen() {
           <RadioButton.Item label="Light" value="light" />
           <RadioButton.Item label="Dark" value="dark" />
         </RadioButton.Group>
+        {hasSystemColors && (
+          <List.Item
+            title="System colors"
+            description="From your wallpaper"
+            right={(props) => (
+              <Switch style={props.style} value={settings.systemColors} onValueChange={updateSystemColors} />
+            )}
+          />
+        )}
       </List.Section>
 
       <Divider />
