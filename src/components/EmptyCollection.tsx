@@ -16,8 +16,8 @@ export default function EmptyCollection({ loadError, listName }: { loadError?: b
         {loadError
           ? "Restart the app to try again. New scans won't be saved until it loads."
           : listName
-            ? 'Swipe to the Scan tab to add releases to this list.'
-            : 'Swipe to the Scan tab to scan your first release!'}
+            ? 'Open the Scan tab to add releases to this list.'
+            : 'Open the Scan tab to scan your first release!'}
       </Text>
     </View>
   );
