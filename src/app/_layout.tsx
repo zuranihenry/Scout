@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Slot } from 'expo-router';
+import { Stack } from 'expo-router';
 import { CollectionProvider } from '../context/CollectionContext';
 import { SettingsProvider } from '../context/SettingsContext';
 import { RedErrorProvider } from '../context/RedErrorContext';
@@ -14,7 +14,9 @@ export default function RootLayout() {
         <ThemeRoot>
           <RedErrorProvider>
             <CollectionProvider>
-              <Slot />
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(tabs)" />
+              </Stack>
             </CollectionProvider>
           </RedErrorProvider>
         </ThemeRoot>

@@ -4,6 +4,7 @@ import { Text, Button, IconButton, Chip, Surface, Snackbar, ActivityIndicator, I
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import * as Crypto from 'expo-crypto';
+import { useIsFocused } from 'expo-router';
 import { useCollection } from '../context/CollectionContext';
 import { useSettings } from '../context/SettingsContext';
 import { useRedError } from '../context/RedErrorContext';
@@ -21,6 +22,7 @@ import {
 import { searchImage } from '../services/pressings';
 import { albumFromRelease } from '../services/album';
 import { albumListId, findList } from '../services/lists';
+import TabScreen from '../components/TabScreen';
 import ReleasePicker from '../components/ReleasePicker';
 import ListPickerDialog from '../components/ListPickerDialog';
 import BarcodeDialog from '../components/BarcodeDialog';
@@ -33,7 +35,8 @@ type TrackerCheck = { status: TrackerStatus | null; loading: boolean; failed: bo
 const SCAN_COOLDOWN = 3000;
 const DUPLICATE_PREFIX = 'This edition is already in';
 
-export default function ScanScreen({ isActive }: { isActive: boolean }) {
+export default function ScanScreen() {
+  const isActive = useIsFocused();
   const theme = useTheme();
   const { addAlbum, updateAlbum, findBarcode, lists, lastListId } = useCollection();
   const { settings, setFrogMode } = useSettings();
@@ -324,196 +327,202 @@ export default function ScanScreen({ isActive }: { isActive: boolean }) {
 
   if (!permission) {
     return (
-      <View style={[styles.container, styles.center, { backgroundColor: theme.colors.background }]}>
-        <ActivityIndicator size="large" />
-      </View>
+      <TabScreen>
+        <View style={[styles.container, styles.center, { backgroundColor: theme.colors.background }]}>
+          <ActivityIndicator size="large" />
+        </View>
+      </TabScreen>
     );
   }
 
   if (!permission.granted) {
     return (
-      <View style={[styles.container, styles.center, { backgroundColor: theme.colors.background }]}>
-        <Icon source="camera-off" size={48} color={theme.colors.onSurfaceVariant} />
-        <Text variant="bodyLarge" style={styles.permText}>
-          Camera access is needed to scan barcodes
-        </Text>
-        <Button
-          mode="contained"
-          onPress={permission.canAskAgain ? requestPermission : () => Linking.openSettings()}
-          style={styles.permButton}
-        >
-          {permission.canAskAgain ? 'Grant Camera Access' : 'Open Settings'}
-        </Button>
-      </View>
+      <TabScreen>
+        <View style={[styles.container, styles.center, { backgroundColor: theme.colors.background }]}>
+          <Icon source="camera-off" size={48} color={theme.colors.onSurfaceVariant} />
+          <Text variant="bodyLarge" style={styles.permText}>
+            Camera access is needed to scan barcodes
+          </Text>
+          <Button
+            mode="contained"
+            onPress={permission.canAskAgain ? requestPermission : () => Linking.openSettings()}
+            style={styles.permButton}
+          >
+            {permission.canAskAgain ? 'Grant Camera Access' : 'Open Settings'}
+          </Button>
+        </View>
+      </TabScreen>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <View style={styles.cameraContainer}>
-        {isActive ? (
-          <CameraView
-            style={styles.camera}
-            facing="back"
-            enableTorch={torchOn}
-            barcodeScannerSettings={{ barcodeTypes: ['ean13', 'upc_a', 'upc_e'] }}
-            onBarcodeScanned={scanState === 'idle' && !barcodeDialogVisible ? handleBarcodeScanned : undefined}
-          />
-        ) : (
-          <View style={styles.camera} />
-        )}
-        {isActive && (
-          <View style={styles.cameraButtons}>
-            <IconButton
-              icon="keyboard-outline"
-              mode="contained"
-              disabled={scanState !== 'idle'}
-              onPress={() => setBarcodeDialogVisible(true)}
-              accessibilityLabel="Enter barcode"
+    <TabScreen>
+      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+        <View style={styles.cameraContainer}>
+          {isActive ? (
+            <CameraView
+              style={styles.camera}
+              facing="back"
+              enableTorch={torchOn}
+              barcodeScannerSettings={{ barcodeTypes: ['ean13', 'upc_a', 'upc_e'] }}
+              onBarcodeScanned={scanState === 'idle' && !barcodeDialogVisible ? handleBarcodeScanned : undefined}
             />
-            <IconButton
-              icon={torchOn ? 'flashlight' : 'flashlight-off'}
-              mode="contained"
-              selected={torchOn}
-              disabled={scanState !== 'idle'}
-              onPress={() => setTorchOn((prev) => !prev)}
-              accessibilityLabel={torchOn ? 'Turn off flashlight' : 'Turn on flashlight'}
-            />
-          </View>
-        )}
-        {scanState === 'looking_up' && (
-          <View style={styles.overlay}>
-            <ActivityIndicator size="large" color="#fff" />
-            <Text variant="bodyLarge" style={styles.overlayText}>
-              Looking up barcode...
-            </Text>
-          </View>
-        )}
-      </View>
-
-      {scanState === 'result' && preview && (
-        <Surface style={styles.resultCard} elevation={2}>
-          <View style={styles.resultRow}>
-            {preview.thumb ? (
-              <Image source={{ uri: preview.thumb }} style={styles.resultThumb} />
-            ) : null}
-            <View style={styles.resultInfo}>
-              <Text variant="titleMedium" numberOfLines={2}>
-                {preview.title}
-              </Text>
-              <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-                {preview.artist}
-              </Text>
-              {preview.year ? (
-                <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
-                  {preview.year}
-                </Text>
-              ) : null}
-              {!pressingConfirmed && (
-                <Chip icon="help-circle-outline" compact style={styles.unconfirmedChip} textStyle={styles.chipText}>
-                  Unconfirmed pressing
-                </Chip>
-              )}
-            </View>
-          </View>
-          {TRACKER_IDS.map((tracker) => {
-            const check = trackerChecks[tracker];
-            return check ? (
-              <TrackerStatusChips
-                key={tracker}
-                tracker={tracker}
-                status={check.status}
-                checking={check.loading}
-                failed={check.failed}
-                variant="result"
-                style={styles.redStatusRow}
+          ) : (
+            <View style={styles.camera} />
+          )}
+          {isActive && (
+            <View style={styles.cameraButtons}>
+              <IconButton
+                icon="keyboard-outline"
+                mode="contained"
+                disabled={scanState !== 'idle'}
+                onPress={() => setBarcodeDialogVisible(true)}
+                accessibilityLabel="Enter barcode"
               />
-            ) : null;
-          })}
-          <View style={styles.resultActions}>
-            <Button mode="outlined" onPress={handleDismiss}>
-              Dismiss
-            </Button>
-            <Button
-              mode="contained"
-              onPress={() => handleAdd(lastList)}
-              style={styles.addButton}
-              labelStyle={styles.addLabel}
-            >
-              {`Add to ${lastList.name}`}
-            </Button>
-            <IconButton
-              icon="menu-down"
-              mode="contained"
-              onPress={() => setListPickerVisible(true)}
-              style={styles.listButton}
-              accessibilityLabel="Add to another list"
-            />
-          </View>
-        </Surface>
-      )}
-
-      <BarcodeDialog
-        visible={barcodeDialogVisible}
-        onSubmit={handleBarcodeEntered}
-        onDismiss={() => setBarcodeDialogVisible(false)}
-      />
-
-      <ListPickerDialog
-        visible={listPickerVisible}
-        title="Add to list"
-        onSelect={handlePickList}
-        onDismiss={() => setListPickerVisible(false)}
-      />
-
-      <ReleasePicker
-        visible={scanState === 'disambiguate'}
-        candidates={candidates}
-        coverMap={coverMap}
-        loading={pickerLoading}
-        error={pickerError?.message ?? null}
-        errorRemovable={!!pickerError?.removable}
-        onSelect={handleSelectRelease}
-        onUnsure={handleUnsure}
-        onDismiss={handlePickerDismiss}
-        onErrorDismiss={handlePickerErrorDismiss}
-      />
-
-      {scanState === 'idle' && !result && lastAdded && (
-        <Surface style={styles.lastAdded} elevation={1}>
-          <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
-            Last added to {lastList.name}
-          </Text>
-          <View style={styles.resultRow}>
-            {lastAdded.thumb ? (
-              <Image source={{ uri: lastAdded.thumb }} style={styles.smallThumb} />
-            ) : null}
-            <View style={styles.resultInfo}>
-              <Text variant="bodyMedium" numberOfLines={1}>
-                {lastAdded.artist} - {lastAdded.title}
+              <IconButton
+                icon={torchOn ? 'flashlight' : 'flashlight-off'}
+                mode="contained"
+                selected={torchOn}
+                disabled={scanState !== 'idle'}
+                onPress={() => setTorchOn((prev) => !prev)}
+                accessibilityLabel={torchOn ? 'Turn off flashlight' : 'Turn on flashlight'}
+              />
+            </View>
+          )}
+          {scanState === 'looking_up' && (
+            <View style={styles.overlay}>
+              <ActivityIndicator size="large" color="#fff" />
+              <Text variant="bodyLarge" style={styles.overlayText}>
+                Looking up barcode...
               </Text>
             </View>
-          </View>
-        </Surface>
-      )}
+          )}
+        </View>
 
-      {/* Remount for each new message so it gets its own timer */}
-      <Snackbar
-        key={duplicateBarcode ?? snackbar}
-        visible={!!snackbar}
-        onDismiss={() => {
-          setSnackbar('');
-          setDuplicateBarcode(null);
-        }}
-        duration={duplicateBarcode ? 5000 : 2500}
-        action={duplicateBarcode ? {
-          label: 'Look up anyway',
-          onPress: () => lookupBarcode(duplicateBarcode, { skipDuplicateCheck: true }),
-        } : undefined}
-      >
-        {snackbar}
-      </Snackbar>
-    </View>
+        {scanState === 'result' && preview && (
+          <Surface style={styles.resultCard} elevation={2}>
+            <View style={styles.resultRow}>
+              {preview.thumb ? (
+                <Image source={{ uri: preview.thumb }} style={styles.resultThumb} />
+              ) : null}
+              <View style={styles.resultInfo}>
+                <Text variant="titleMedium" numberOfLines={2}>
+                  {preview.title}
+                </Text>
+                <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+                  {preview.artist}
+                </Text>
+                {preview.year ? (
+                  <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>
+                    {preview.year}
+                  </Text>
+                ) : null}
+                {!pressingConfirmed && (
+                  <Chip icon="help-circle-outline" compact style={styles.unconfirmedChip} textStyle={styles.chipText}>
+                    Unconfirmed pressing
+                  </Chip>
+                )}
+              </View>
+            </View>
+            {TRACKER_IDS.map((tracker) => {
+              const check = trackerChecks[tracker];
+              return check ? (
+                <TrackerStatusChips
+                  key={tracker}
+                  tracker={tracker}
+                  status={check.status}
+                  checking={check.loading}
+                  failed={check.failed}
+                  variant="result"
+                  style={styles.redStatusRow}
+                />
+              ) : null;
+            })}
+            <View style={styles.resultActions}>
+              <Button mode="outlined" onPress={handleDismiss}>
+                Dismiss
+              </Button>
+              <Button
+                mode="contained"
+                onPress={() => handleAdd(lastList)}
+                style={styles.addButton}
+                labelStyle={styles.addLabel}
+              >
+                {`Add to ${lastList.name}`}
+              </Button>
+              <IconButton
+                icon="menu-down"
+                mode="contained"
+                onPress={() => setListPickerVisible(true)}
+                style={styles.listButton}
+                accessibilityLabel="Add to another list"
+              />
+            </View>
+          </Surface>
+        )}
+
+        <BarcodeDialog
+          visible={barcodeDialogVisible}
+          onSubmit={handleBarcodeEntered}
+          onDismiss={() => setBarcodeDialogVisible(false)}
+        />
+
+        <ListPickerDialog
+          visible={listPickerVisible}
+          title="Add to list"
+          onSelect={handlePickList}
+          onDismiss={() => setListPickerVisible(false)}
+        />
+
+        <ReleasePicker
+          visible={scanState === 'disambiguate'}
+          candidates={candidates}
+          coverMap={coverMap}
+          loading={pickerLoading}
+          error={pickerError?.message ?? null}
+          errorRemovable={!!pickerError?.removable}
+          onSelect={handleSelectRelease}
+          onUnsure={handleUnsure}
+          onDismiss={handlePickerDismiss}
+          onErrorDismiss={handlePickerErrorDismiss}
+        />
+
+        {scanState === 'idle' && !result && lastAdded && (
+          <Surface style={styles.lastAdded} elevation={1}>
+            <Text variant="labelMedium" style={{ color: theme.colors.onSurfaceVariant }}>
+              Last added to {lastList.name}
+            </Text>
+            <View style={styles.resultRow}>
+              {lastAdded.thumb ? (
+                <Image source={{ uri: lastAdded.thumb }} style={styles.smallThumb} />
+              ) : null}
+              <View style={styles.resultInfo}>
+                <Text variant="bodyMedium" numberOfLines={1}>
+                  {lastAdded.artist} - {lastAdded.title}
+                </Text>
+              </View>
+            </View>
+          </Surface>
+        )}
+
+        {/* Remount for each new message so it gets its own timer */}
+        <Snackbar
+          key={duplicateBarcode ?? snackbar}
+          visible={!!snackbar}
+          onDismiss={() => {
+            setSnackbar('');
+            setDuplicateBarcode(null);
+          }}
+          duration={duplicateBarcode ? 5000 : 2500}
+          action={duplicateBarcode ? {
+            label: 'Look up anyway',
+            onPress: () => lookupBarcode(duplicateBarcode, { skipDuplicateCheck: true }),
+          } : undefined}
+        >
+          {snackbar}
+        </Snackbar>
+      </View>
+    </TabScreen>
   );
 }
 

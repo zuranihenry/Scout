@@ -5,6 +5,7 @@ import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import Sortable from 'react-native-sortables';
 import type { SortableGridRenderItem } from 'react-native-sortables';
 import * as Haptics from 'expo-haptics';
+import { useIsFocused } from 'expo-router';
 import { useCollection } from '../context/CollectionContext';
 import { useSettings } from '../context/SettingsContext';
 import { useRedError } from '../context/RedErrorContext';
@@ -24,6 +25,7 @@ import {
 import { fetchReleaseDetail, searchByBarcode, discogsErrorMessage, DiscogsError } from '../services/discogs';
 import { albumFromRelease } from '../services/album';
 import { DEFAULT_LIST_ID, albumListId, countByList, findList } from '../services/lists';
+import TabScreen from '../components/TabScreen';
 import AlbumCard from '../components/AlbumCard';
 import SelectionToolbar from '../components/SelectionToolbar';
 import CollectionMenu from '../components/CollectionMenu';
@@ -33,7 +35,8 @@ import ListNameDialog from '../components/ListNameDialog';
 import ListPickerDialog from '../components/ListPickerDialog';
 import type { Album, AlbumList, DiscogsSearchResult, DiscogsReleaseDetail } from '../types';
 
-export default function CollectionScreen({ isActive }: { isActive: boolean }) {
+export default function CollectionScreen() {
+  const isActive = useIsFocused();
   const { albums, lists, loadError, removeAlbums, reorder, updateAlbum, moveAlbums, createList, renameList, deleteList } = useCollection();
   const { settings } = useSettings();
   const [activeListId, setActiveListId] = useState(DEFAULT_LIST_ID);
@@ -426,133 +429,135 @@ export default function CollectionScreen({ isActive }: { isActive: boolean }) {
   const keyExtractor = useCallback((item: Album) => item.id, []);
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <View>
-        <Appbar.Header statusBarHeight={0} style={{ backgroundColor: theme.colors.elevation.level2 }}>
-          <Appbar.Content title={activeList.name} />
-          <CollectionMenu
-            onSelectAll={handleSelectAll}
-            onSelectNotOnTracker={handleSelectNotOnTracker}
-            onSelectNoTrackerStatus={handleSelectNoTrackerStatus}
-            trackers={trackers}
-            disabled={loadError || visibleAlbums.length === 0 || refreshing}
-          />
-        </Appbar.Header>
-        {selectionMode && (
-          <View style={StyleSheet.absoluteFill}>
-            <SelectionToolbar
-              count={selectedIds.size}
-              onDelete={handleDelete}
-              onCancel={exitSelectionMode}
-              onMove={() => setMoveDialogVisible(true)}
-              onLookup={handleLookup}
-              lookupLoading={redLookupLoading || refreshing}
-              trackerNames={trackerNames(trackers)}
+    <TabScreen>
+      <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+        <View>
+          <Appbar.Header statusBarHeight={0} style={{ backgroundColor: theme.colors.elevation.level2 }}>
+            <Appbar.Content title={activeList.name} />
+            <CollectionMenu
+              onSelectAll={handleSelectAll}
+              onSelectNotOnTracker={handleSelectNotOnTracker}
+              onSelectNoTrackerStatus={handleSelectNoTrackerStatus}
+              trackers={trackers}
+              disabled={loadError || visibleAlbums.length === 0 || refreshing}
             />
-          </View>
-        )}
-      </View>
-      {!loadError && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.listBar}
-          contentContainerStyle={styles.listChips}
-        >
-          {lists.map((list) => (
+          </Appbar.Header>
+          {selectionMode && (
+            <View style={StyleSheet.absoluteFill}>
+              <SelectionToolbar
+                count={selectedIds.size}
+                onDelete={handleDelete}
+                onCancel={exitSelectionMode}
+                onMove={() => setMoveDialogVisible(true)}
+                onLookup={handleLookup}
+                lookupLoading={redLookupLoading || refreshing}
+                trackerNames={trackerNames(trackers)}
+              />
+            </View>
+          )}
+        </View>
+        {!loadError && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.listBar}
+            contentContainerStyle={styles.listChips}
+          >
+            {lists.map((list) => (
+              <Chip
+                key={list.id}
+                mode={list.id === activeList.id ? 'flat' : 'outlined'}
+                selected={list.id === activeList.id}
+                onPress={() => handleSelectList(list.id)}
+                onLongPress={list.id === DEFAULT_LIST_ID ? undefined : () => handleListLongPress(list)}
+                disabled={selectionMode || refreshing}
+              >
+                {`${list.name} ${listCounts.get(list.id) ?? 0}`}
+              </Chip>
+            ))}
             <Chip
-              key={list.id}
-              mode={list.id === activeList.id ? 'flat' : 'outlined'}
-              selected={list.id === activeList.id}
-              onPress={() => handleSelectList(list.id)}
-              onLongPress={list.id === DEFAULT_LIST_ID ? undefined : () => handleListLongPress(list)}
+              icon="plus"
+              mode="outlined"
+              onPress={() => setNameDialog({ visible: true })}
               disabled={selectionMode || refreshing}
             >
-              {`${list.name} ${listCounts.get(list.id) ?? 0}`}
+              New list
             </Chip>
-          ))}
-          <Chip
-            icon="plus"
-            mode="outlined"
-            onPress={() => setNameDialog({ visible: true })}
-            disabled={selectionMode || refreshing}
-          >
-            New list
-          </Chip>
-        </ScrollView>
-      )}
-      {loadError || visibleAlbums.length === 0 ? (
-        <EmptyCollection
-          loadError={loadError}
-          listName={activeList.id !== DEFAULT_LIST_ID || albums.length > 0 ? activeList.name : undefined}
-        />
-      ) : (
-        <Animated.ScrollView
-          key={activeList.id}
-          ref={scrollRef}
-          style={{ backgroundColor: theme.colors.background }}
-          contentContainerStyle={styles.list}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              enabled={!selectionMode && !redLookupLoading}
-              tintColor={theme.colors.primary}
-              colors={[theme.colors.primary]}
-            />
-          }
-        >
-          <Sortable.Grid
-            data={visibleAlbums}
-            renderItem={renderItem}
-            keyExtractor={keyExtractor}
-            columns={1}
-            scrollableRef={scrollRef}
-            customHandle
-            dragActivationDelay={0}
-            dragActivationDistance={0}
-            // Only the handle starts a drag, so a fast pull must not count as a scroll
-            dragActivationFailOffset={Infinity}
-            sortEnabled={!selectionMode && !refreshing}
-            activeItemScale={1}
-            activeItemOpacity={0.9}
-            activeItemShadowOpacity={0.3}
-            inactiveItemOpacity={1}
-            onDragStart={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
-            onDragEnd={({ fromIndex, toIndex }) => {
-              if (fromIndex !== toIndex) reorder(activeList.id, fromIndex, toIndex);
-            }}
+          </ScrollView>
+        )}
+        {loadError || visibleAlbums.length === 0 ? (
+          <EmptyCollection
+            loadError={loadError}
+            listName={activeList.id !== DEFAULT_LIST_ID || albums.length > 0 ? activeList.name : undefined}
           />
-        </Animated.ScrollView>
-      )}
-      <ReleasePicker
-        visible={!!pressingAlbum}
-        candidates={pressingCandidates}
-        currentId={pressingAlbum?.discogsId}
-        loading={pickerLoading}
-        error={pickerError?.message ?? null}
-        errorRemovable={!!pickerError?.removable}
-        onSelect={handleSelectPressing}
-        onDismiss={() => setPressingAlbum(null)}
-        onErrorDismiss={handlePickerErrorDismiss}
-      />
-      <ListNameDialog
-        visible={nameDialog.visible}
-        list={nameDialog.list}
-        onSubmit={handleListNameSubmit}
-        onDismiss={() => setNameDialog((prev) => ({ ...prev, visible: false }))}
-      />
-      <ListPickerDialog
-        visible={moveDialogVisible}
-        title="Move to list"
-        currentListId={activeList.id}
-        onSelect={handleMove}
-        onDismiss={() => setMoveDialogVisible(false)}
-      />
-      <Snackbar visible={!!snackbar} onDismiss={() => setSnackbar('')} duration={2000}>
-        {snackbar}
-      </Snackbar>
-    </View>
+        ) : (
+          <Animated.ScrollView
+            key={activeList.id}
+            ref={scrollRef}
+            style={{ backgroundColor: theme.colors.background }}
+            contentContainerStyle={styles.list}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
+                enabled={!selectionMode && !redLookupLoading}
+                tintColor={theme.colors.primary}
+                colors={[theme.colors.primary]}
+              />
+            }
+          >
+            <Sortable.Grid
+              data={visibleAlbums}
+              renderItem={renderItem}
+              keyExtractor={keyExtractor}
+              columns={1}
+              scrollableRef={scrollRef}
+              customHandle
+              dragActivationDelay={0}
+              dragActivationDistance={0}
+              // Only the handle starts a drag, so a fast pull must not count as a scroll
+              dragActivationFailOffset={Infinity}
+              sortEnabled={!selectionMode && !refreshing}
+              activeItemScale={1}
+              activeItemOpacity={0.9}
+              activeItemShadowOpacity={0.3}
+              inactiveItemOpacity={1}
+              onDragStart={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)}
+              onDragEnd={({ fromIndex, toIndex }) => {
+                if (fromIndex !== toIndex) reorder(activeList.id, fromIndex, toIndex);
+              }}
+            />
+          </Animated.ScrollView>
+        )}
+        <ReleasePicker
+          visible={!!pressingAlbum}
+          candidates={pressingCandidates}
+          currentId={pressingAlbum?.discogsId}
+          loading={pickerLoading}
+          error={pickerError?.message ?? null}
+          errorRemovable={!!pickerError?.removable}
+          onSelect={handleSelectPressing}
+          onDismiss={() => setPressingAlbum(null)}
+          onErrorDismiss={handlePickerErrorDismiss}
+        />
+        <ListNameDialog
+          visible={nameDialog.visible}
+          list={nameDialog.list}
+          onSubmit={handleListNameSubmit}
+          onDismiss={() => setNameDialog((prev) => ({ ...prev, visible: false }))}
+        />
+        <ListPickerDialog
+          visible={moveDialogVisible}
+          title="Move to list"
+          currentListId={activeList.id}
+          onSelect={handleMove}
+          onDismiss={() => setMoveDialogVisible(false)}
+        />
+        <Snackbar visible={!!snackbar} onDismiss={() => setSnackbar('')} duration={2000}>
+          {snackbar}
+        </Snackbar>
+      </View>
+    </TabScreen>
   );
 }
 
