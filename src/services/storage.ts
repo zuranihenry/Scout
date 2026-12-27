@@ -1,11 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import type { Album, Settings, StoredLists } from '../types';
+import type { Album, Settings, StoredLists, TrackerEdition } from '../types';
 import { DEFAULT_LIST_ID } from './lists';
 
 const COLLECTION_KEY = 'scout_collection';
 const SETTINGS_KEY = 'scout_settings';
 const LISTS_KEY = 'scout_lists';
+const EDITIONS_KEY = 'scout_editions';
+
+// Editions are stored by album id, under the status they belong to
+type StatusField = 'redStatus' | 'opsStatus';
+const STATUS_FIELDS: StatusField[] = ['redStatus', 'opsStatus'];
+type StoredEditions = Record<string, Partial<Record<StatusField, TrackerEdition[]>>>;
 
 // API keys are kept in secure storage, not in the settings JSON
 type SecretField = 'discogsToken' | 'redApiKey' | 'opsApiKey';
@@ -36,11 +42,43 @@ export async function loadCollection(): Promise<Album[]> {
       album.redStatus.result = album.redStatus.uploaded ? 'uploaded' : 'not_uploaded';
     }
   }
+  // The next check brings the editions back, so the collection loads without them
+  try {
+    const editionsJson = await AsyncStorage.getItem(EDITIONS_KEY);
+    const stored: StoredEditions | null = editionsJson ? JSON.parse(editionsJson) : null;
+    for (const album of albums) {
+      for (const field of STATUS_FIELDS) {
+        const status = album[field];
+        const editions = stored?.[album.id]?.[field];
+        if (status && Array.isArray(editions)) status.editions = editions;
+      }
+    }
+  } catch (e) {
+    console.warn('Stored editions are unreadable', e);
+  }
   return albums;
 }
 
 export async function saveCollection(albums: Album[]): Promise<void> {
-  await AsyncStorage.setItem(COLLECTION_KEY, JSON.stringify(albums));
+  const editions: StoredEditions = {};
+  for (const album of albums) {
+    for (const field of STATUS_FIELDS) {
+      const list = album[field]?.editions;
+      if (list?.length) editions[album.id] = { ...editions[album.id], [field]: list };
+    }
+  }
+  // Editions go under their own key, so the collection stays small and never depends on them
+  await AsyncStorage.setItem(
+    COLLECTION_KEY,
+    JSON.stringify(albums, (key, value) => (key === 'editions' ? undefined : value)),
+  );
+  try {
+    await AsyncStorage.setItem(EDITIONS_KEY, JSON.stringify(editions));
+  } catch (e) {
+    console.warn('Could not save the editions', e);
+    // Old editions would end up on the new statuses at the next start
+    await AsyncStorage.removeItem(EDITIONS_KEY).catch(() => {});
+  }
 }
 
 export async function loadLists(): Promise<StoredLists> {

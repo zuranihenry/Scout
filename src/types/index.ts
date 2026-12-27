@@ -189,6 +189,14 @@ export interface TrackerRequest {
   formatList: string;
 }
 
+export interface TrackerEdition {
+  year: number | null;
+  label: string;
+  catalogNumber: string;
+  media: string;
+  formats: string[];          // "FLAC", "FLAC 24bit", "MP3 V0"
+}
+
 export interface TrackerStatus {
   result: TrackerMatchResult;
   uploaded: boolean;          // Backwards compat: result === 'uploaded'
@@ -201,6 +209,7 @@ export interface TrackerStatus {
   checkedAt: number;
   matchedGroupId?: number;
   matchedTorrentId?: number;
+  editions?: TrackerEdition[];  // Other editions on the tracker, stored apart from the album
 }
 
 // -- Settings and Theme ---------------------------------------------

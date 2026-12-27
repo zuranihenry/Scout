@@ -1,4 +1,5 @@
-import type { Album, TrackerRequest, TrackerStatus } from '../types';
+import type { Album, TrackerEdition, TrackerRequest, TrackerStatus } from '../types';
+import { mediaLabel } from './format';
 import { TRACKERS, trackerStatus, type TrackerId } from './gazelle';
 
 export type TrackerState = 'miss' | 'trump' | 'rep' | 'noflac' | 'unk' | 'wait' | 'ok';
@@ -87,4 +88,14 @@ export function albumRowStatus(album: Album, trackers: TrackerId[], checking: Tr
     trackers.map((tracker, i) => [tracker, trackerState(statuses[i], checking.includes(tracker))]),
     statuses.flatMap((status) => status?.requests ?? []),
   );
+}
+
+/** The texts for one entry in the list of other editions. */
+export function editionText(edition: TrackerEdition): { head: string; catalog: string; media: string; formats: string } {
+  return {
+    head: [edition.year, edition.label].filter(Boolean).join(' · '),
+    catalog: edition.catalogNumber,
+    media: mediaLabel(edition.media),
+    formats: edition.formats.join(', '),
+  };
 }

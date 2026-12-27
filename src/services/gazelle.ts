@@ -5,6 +5,7 @@ import type {
   DiscogsFormat,
   TrackerStatus,
   TrackerRequest,
+  TrackerEdition,
   GazelleArtistTorrentGroup,
   GazelleArtistRequest,
   GazelleGroupDetail,
@@ -143,6 +144,9 @@ export function trackerStatus(album: Album, tracker: TrackerId): TrackerStatus |
 
 // Most torrent groups fetched per lookup, so a common title can't use up the rate limit
 const MAX_GROUP_FETCHES = 5;
+
+// Most other editions kept per status, so a large collection still fits into storage
+const MAX_EDITIONS = 12;
 
 // -- Errors ---------------------------------------------------------
 
@@ -914,6 +918,45 @@ function countOtherEditions(
   return otherKeys.size;
 }
 
+const ENCODING_NAMES: Record<string, string> = {
+  'Lossless': '',
+  '24bit Lossless': '24bit',
+  'V0 (VBR)': 'V0',
+};
+
+/** The editions other than the matched one, each with the formats it has. */
+function listOtherEditions(
+  t: Tracker,
+  allCandidates: TorrentCandidate[],
+  matched?: TorrentCandidate,
+): TrackerEdition[] {
+  const matchedKey = matched && editionKeyOf(matched);
+  const byEdition = new Map<string, TorrentCandidate[]>();
+
+  for (const c of allCandidates) {
+    const key = editionKeyOf(c);
+    if (key !== matchedKey) byEdition.set(key, [...(byEdition.get(key) ?? []), c]);
+  }
+
+  return [...byEdition.values()]
+    .map((torrents) => {
+      const first = torrents[0]!;
+      const lossless = torrents.filter((c) => c.encoding.includes('Lossless'));
+      const lossy = torrents.filter((c) => !c.encoding.includes('Lossless'));
+      return {
+        year: first.remasterYear || (t.editionYearFallback ? first.groupYear : 0) || null,
+        label: decodeHtmlEntities(first.remasterRecordLabel || ''),
+        catalogNumber: decodeHtmlEntities(first.remasterCatalogueNumber || ''),
+        media: first.media,
+        formats: [...new Set([...lossless, ...lossy].map(
+          (c) => `${c.format} ${ENCODING_NAMES[c.encoding] ?? c.encoding}`.trim(),
+        ))],
+      };
+    })
+    .sort((a, b) => (a.year ?? 0) - (b.year ?? 0) || a.label.localeCompare(b.label))
+    .slice(0, MAX_EDITIONS);
+}
+
 // -- Request matching -----------------------------------------------
 
 /** Join a request's format list for display. */
@@ -1022,6 +1065,7 @@ function makeResult(
   matchedGroupId?: number,
   matchedTorrentId?: number,
   reported?: string[],
+  editions?: TrackerEdition[],
 ): TrackerStatus {
   return {
     result,
@@ -1035,6 +1079,7 @@ function makeResult(
     checkedAt: Date.now(),
     matchedGroupId,
     matchedTorrentId,
+    editions,
   };
 }
 
@@ -1205,7 +1250,7 @@ export async function getTrackerStatus(
     const otherEditions = countOtherEditions(narrowResult.candidate, allCandidates);
     const { losslessMissing, trumpable, reported } = editionLossless(t, narrowResult.candidate, allCandidates);
     const requests = await requestsForGroup(narrowResult.candidate);
-    return makeResult('uploaded', otherEditions, requests, trumpable, losslessMissing, narrowResult.candidate.groupId, narrowResult.candidate.torrentId, reported);
+    return makeResult('uploaded', otherEditions, requests, trumpable, losslessMissing, narrowResult.candidate.groupId, narrowResult.candidate.torrentId, reported, listOtherEditions(t, allCandidates, narrowResult.candidate));
   }
 
   // Steps 10–11: Track matching (for both 'zero' and 'multiple' outcomes)
@@ -1216,7 +1261,7 @@ export async function getTrackerStatus(
     const otherEditions = countOtherEditions(trackMatches[0]!, allCandidates);
     const { losslessMissing, trumpable, reported } = editionLossless(t, trackMatches[0]!, allCandidates);
     const requests = await requestsForGroup(trackMatches[0]!);
-    return makeResult('uploaded', otherEditions, requests, trumpable, losslessMissing, trackMatches[0]!.groupId, trackMatches[0]!.torrentId, reported);
+    return makeResult('uploaded', otherEditions, requests, trumpable, losslessMissing, trackMatches[0]!.groupId, trackMatches[0]!.torrentId, reported, listOtherEditions(t, allCandidates, trackMatches[0]!));
   }
 
   // If title matched with multiple editions, treat as already on the tracker
@@ -1224,10 +1269,10 @@ export async function getTrackerStatus(
     const otherEditions = countOtherEditions(narrowResult.candidates[0]!, allCandidates);
     const { losslessMissing, trumpable, reported } = editionLossless(t, narrowResult.candidates[0]!, allCandidates);
     const requests = await requestsForGroup(narrowResult.candidates[0]!);
-    return makeResult('uploaded', otherEditions, requests, trumpable, losslessMissing, narrowResult.candidates[0]!.groupId, narrowResult.candidates[0]!.torrentId, reported);
+    return makeResult('uploaded', otherEditions, requests, trumpable, losslessMissing, narrowResult.candidates[0]!.groupId, narrowResult.candidates[0]!.torrentId, reported, listOtherEditions(t, allCandidates, narrowResult.candidates[0]!));
   }
 
   const requests = await searchFallbackRequests();
   const otherEditions = new Set(allCandidates.map(editionKeyOf)).size;
-  return makeResult('not_uploaded', otherEditions, requests);
+  return { ...makeResult('not_uploaded', otherEditions, requests), editions: listOtherEditions(t, allCandidates) };
 }
