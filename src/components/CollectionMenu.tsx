@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { Appbar, List, Portal, useTheme } from 'react-native-paper';
-import type { LayoutRectangle } from 'react-native';
+import type { LayoutRectangle, ViewInstance } from 'react-native';
 import { TRACKERS, type TrackerId } from '../services/gazelle';
 
 interface Props {
@@ -34,7 +34,7 @@ export default function CollectionMenu({
   const [anchor, setAnchor] = useState<LayoutRectangle>({ x: 0, y: 0, width: 0, height: 0 });
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
-  const anchorRef = useRef<View>(null);
+  const anchorRef = useRef<ViewInstance>(null);
 
   const open = useCallback(() => {
     anchorRef.current?.measureInWindow((x, y, width, height) => {

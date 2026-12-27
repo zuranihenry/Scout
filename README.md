@@ -34,16 +34,16 @@ Allow untrusted sources and install using an `.apk` file.
 
 ## Install on iOS
 
-Install [SideStore](https://sidestore.io) and add [frog tools](sidestore://source?url=https://frogtools.app/sidestore) as a source.
+Install [SideStore](https://sidestore.io) and add [frog tools](sidestore://source?url=https://frogtools.app/sidestore) as a source. Scout needs iOS 16.4 or later.
 
 ## Building
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18+)
+- [Node.js](https://nodejs.org/) (22.13+, 24.3+ or 26)
 - [Expo CLI](https://docs.expo.dev/get-started/installation/)
-- For Android builds: [Android SDK](https://developer.android.com/studio) with platform 35+ and build-tools 35+
-- For iOS builds: Xcode (macOS only)
+- For Android builds: [Android SDK](https://developer.android.com/studio) with platform 37+ and build-tools 37+
+- For iOS builds: Xcode 26.4+ (macOS only)
 
 ### Quick-start
 
