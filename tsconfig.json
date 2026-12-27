@@ -4,6 +4,12 @@
     "tmp"
   ],
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    "moduleSuffixes": [
+      ".ios",
+      ".android",
+      ".native",
+      ""
+    ]
   }
 }
