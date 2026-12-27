@@ -2,6 +2,7 @@
   "expo": {
     "name": "Scout",
     "slug": "Scout",
+    "scheme": "scout",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -10,6 +11,12 @@
       "bundleIdentifier": "app.frogtools.scout"
     },
     "plugins": [
+      [
+        "expo-router",
+        {
+          "sitemap": false
+        }
+      ],
       "expo-font",
       "expo-status-bar",
       [

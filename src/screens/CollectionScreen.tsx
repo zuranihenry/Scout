@@ -33,7 +33,7 @@ import ListNameDialog from '../components/ListNameDialog';
 import ListPickerDialog from '../components/ListPickerDialog';
 import type { Album, AlbumList, DiscogsSearchResult, DiscogsReleaseDetail } from '../types';
 
-export default function CollectionScreen() {
+export default function CollectionScreen({ isActive }: { isActive: boolean }) {
   const { albums, lists, loadError, removeAlbums, reorder, updateAlbum, moveAlbums, createList, renameList, deleteList } = useCollection();
   const { settings } = useSettings();
   const [activeListId, setActiveListId] = useState(DEFAULT_LIST_ID);
@@ -70,17 +70,18 @@ export default function CollectionScreen() {
     setSelectedIds(new Set());
   }, []);
 
+  // On another tab the back button belongs to the navigation
   useEffect(() => {
-    if (!selectionMode) return;
+    if (!isActive || !selectionMode) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       exitSelectionMode();
       return true;
     });
     return () => sub.remove();
-  }, [selectionMode, exitSelectionMode]);
+  }, [isActive, selectionMode, exitSelectionMode]);
 
   useEffect(() => {
-    if (selectionMode) return;
+    if (!isActive || selectionMode) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       if (expandedIds.size > 0) {
         setExpandedIds(new Set());
@@ -89,7 +90,7 @@ export default function CollectionScreen() {
       return false;
     });
     return () => sub.remove();
-  }, [selectionMode, expandedIds]);
+  }, [isActive, selectionMode, expandedIds]);
 
   const enterSelectionWithIds = useCallback((ids: string[]) => {
     if (ids.length === 0) return false;
