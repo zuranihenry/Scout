@@ -1,10 +1,11 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Stack } from 'expo-router';
 import { CollectionProvider } from '../context/CollectionContext';
 import { SettingsProvider } from '../context/SettingsContext';
 import { RedErrorProvider } from '../context/RedErrorContext';
+import { PressingProvider } from '../context/PressingContext';
 import ThemeRoot from '../theme/ThemeRoot';
 
 export default function RootLayout() {
@@ -14,9 +15,12 @@ export default function RootLayout() {
         <ThemeRoot>
           <RedErrorProvider>
             <CollectionProvider>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(tabs)" />
-              </Stack>
+              <PressingProvider>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="pressing" options={{ presentation: 'modal', headerShown: Platform.OS === 'ios' }} />
+                </Stack>
+              </PressingProvider>
             </CollectionProvider>
           </RedErrorProvider>
         </ThemeRoot>
