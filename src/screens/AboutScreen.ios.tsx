@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 import { Button, Form, Host, LabeledContent, Section, Text } from '@expo/ui/swift-ui';
 import { version as appVersion } from '../../package.json';
 import { useSettings } from '../context/SettingsContext';
-import { DISCOGS_NOTICE, DISCOGS_URL, FROGGO_URL, GITHUB_URL } from '../services/links';
+import { DISCOGS_NOTICE, DISCOGS_URL, FROGGO_URL, GITHUB_URL, ZURANI_URL } from '../services/links';
 import { usePalette } from '../theme/palette';
 
 export default function AboutScreen() {
@@ -21,6 +21,7 @@ export default function AboutScreen() {
               <Text>{appVersion}</Text>
             </LabeledContent>
             <Button label="Made by froggo" onPress={() => Linking.openURL(FROGGO_URL)} />
+            <Button label="Fork maintained by Zurani" onPress={() => Linking.openURL(ZURANI_URL)} />
             <Button label="Report bugs and request features on GitHub" onPress={() => Linking.openURL(GITHUB_URL)} />
           </Section>
           <Section footer={<Text>{DISCOGS_NOTICE}</Text>}>

@@ -4,8 +4,9 @@ import { TRACKERS, type TrackerId } from './gazelle';
 export const DISCOGS_URL = 'https://www.discogs.com';
 export const DISCOGS_NOTICE = "This application uses Discogs' API but is not affiliated with, sponsored or endorsed by Discogs. 'Discogs' is a trademark of Zink Media, LLC.";
 export const DISCOGS_TOKEN_URL = 'https://www.discogs.com/settings/developers';
-export const GITHUB_URL = 'https://github.com/frog-tools/Scout';
+export const GITHUB_URL = 'https://github.com/zuranihenry/Scout';
 export const FROGGO_URL = 'https://redacted.sh/user.php?action=search&search=froggo';
+export const ZURANI_URL = 'https://redacted.sh/user.php?action=search&search=Zurani';
 export const UNOFFICIAL_RULE_URL = 'https://redacted.sh/rules.php?p=upload#r2.1.16.3';
 
 export function discogsReleaseUrl(discogsId: number): string {

@@ -7,7 +7,7 @@ import type { AppTheme } from '../theme';
 import { OFL_TEXT, ROBOTO_MONO_NOTICE } from '../theme/ofl';
 import { useCollection } from '../context/CollectionContext';
 import { useSettings } from '../context/SettingsContext';
-import { DISCOGS_NOTICE, DISCOGS_URL, FROGGO_URL, GITHUB_URL } from '../services/links';
+import { DISCOGS_NOTICE, DISCOGS_URL, FROGGO_URL, GITHUB_URL, ZURANI_URL } from '../services/links';
 import { ListEntry, ListGroup } from '../components/ListGroup';
 
 // The license is wrapped for a wide screen
@@ -33,6 +33,7 @@ export default function AboutScreen() {
         </ListGroup>
         <ListGroup>
           <ListEntry position="first" title="Made by froggo" link onPress={() => Linking.openURL(FROGGO_URL)} />
+          <ListEntry position="middle" title="Fork maintained by Zurani" link onPress={() => Linking.openURL(ZURANI_URL)} />
           <ListEntry
             position="middle"
             title="Report bugs and request features on GitHub"
