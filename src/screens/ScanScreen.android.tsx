@@ -28,7 +28,7 @@ export default function ScanScreen() {
   if (notice) shownNotice.current = notice;
   const shown = shownNotice.current;
   const action = shown?.tracker
-    ? { label: 'Settings', onPress: () => router.navigate('/settings') }
+    ? { label: 'Settings', onPress: () => router.dismissTo('/settings') }
     : shown?.action;
 
   const muted = { color: colors.onSurfaceVariant };
@@ -99,7 +99,7 @@ export default function ScanScreen() {
             </Text>
             <Button
               mode="contained"
-              onPress={() => router.navigate({ pathname: '/settings', params: { focus: 'discogs' } })}
+              onPress={() => router.dismissTo({ pathname: '/settings', params: { focus: 'discogs' } })}
               style={styles.tokenButton}
             >
               Add token

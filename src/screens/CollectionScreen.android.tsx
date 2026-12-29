@@ -317,7 +317,7 @@ export default function CollectionScreen() {
         </View>
       )}
       {keyNotice && (
-        <KeyNotice notice={keyNotice} onRetry={retryNotice} onSettings={() => router.navigate('/settings')} />
+        <KeyNotice notice={keyNotice} onRetry={retryNotice} onSettings={() => router.dismissTo('/settings')} />
       )}
       {view.loading ? (
         <ActivityIndicator style={styles.loading} />
