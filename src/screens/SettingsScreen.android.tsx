@@ -1,0 +1,161 @@
+import React, { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Appbar, Dialog, Portal, RadioButton, Text, useTheme } from 'react-native-paper';
+import { router, useLocalSearchParams } from 'expo-router';
+import { hasSystemColors, type AppTheme } from '../theme';
+import type { ThemeMode } from '../types';
+import { useSettings } from '../context/SettingsContext';
+import { DISCOGS_TOKEN_URL } from '../services/links';
+import KeyDialog from '../components/KeyDialog';
+import { ListEntry, ListGroup } from '../components/ListGroup';
+
+const KEYS = {
+  discogsToken: {
+    title: 'Discogs personal access token',
+    hint: 'Required for every lookup.',
+    link: { label: 'Get a token', url: DISCOGS_TOKEN_URL },
+  },
+  redApiKey: {
+    title: 'RED API key',
+    hint: 'Needs an API key for Torrents and Requests.',
+    link: undefined,
+  },
+  opsApiKey: {
+    title: 'OPS API token',
+    hint: 'The API token has full access to your account.',
+    link: undefined,
+  },
+};
+
+const THEMES: Record<ThemeMode, string> = {
+  system: 'System default',
+  light: 'Light',
+  dark: 'Dark',
+};
+
+export default function SettingsScreen() {
+  const { colors } = useTheme<AppTheme>();
+  const { focus } = useLocalSearchParams<{ focus?: string }>();
+  const { settings, updateToken, updateThemeMode, updateSystemColors, updateRedApiKey, updateOpsApiKey, setFrogMode } = useSettings();
+  const [keyDialog, setKeyDialog] = useState<{ visible: boolean; field: keyof typeof KEYS }>({ visible: false, field: 'discogsToken' });
+  const [themeDialog, setThemeDialog] = useState(false);
+
+  useEffect(() => {
+    if (focus !== 'discogs') return;
+    setKeyDialog({ visible: true, field: 'discogsToken' });
+    router.setParams({ focus: undefined });
+  }, [focus]);
+
+  const { field } = keyDialog;
+  const save = { discogsToken: updateToken, redApiKey: updateRedApiKey, opsApiKey: updateOpsApiKey }[field];
+  const closeKeyDialog = () => setKeyDialog({ visible: false, field });
+
+  const header = [styles.header, { color: colors.primary }];
+  const keyEntry = (name: keyof typeof KEYS, position: 'first' | 'middle' | 'last') => (
+    <ListEntry
+      position={position}
+      title={KEYS[name].title}
+      text={settings[name] ? '••••••••' : 'Not set'}
+      onPress={() => setKeyDialog({ visible: true, field: name })}
+    />
+  );
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.surface }]}>
+      <Appbar.Header mode="small">
+        <Appbar.Content title="Settings" />
+      </Appbar.Header>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text variant="labelLarge" accessibilityRole="header" style={[header, styles.firstHeader]}>Keys and tokens</Text>
+        <ListGroup>
+          {keyEntry('discogsToken', 'first')}
+          {keyEntry('redApiKey', 'middle')}
+          {keyEntry('opsApiKey', 'last')}
+        </ListGroup>
+        <Text variant="labelLarge" accessibilityRole="header" style={header}>Appearance</Text>
+        <ListGroup>
+          <ListEntry
+            position={hasSystemColors || settings.frogModeFound ? 'first' : 'only'}
+            title="Theme"
+            text={THEMES[settings.themeMode]}
+            onPress={() => setThemeDialog(true)}
+          />
+          {hasSystemColors && (
+            <ListEntry
+              position={settings.frogModeFound ? 'middle' : 'last'}
+              title="System colors"
+              text="From your wallpaper"
+              checked={settings.systemColors}
+              onPress={() => updateSystemColors(!settings.systemColors)}
+            />
+          )}
+          {settings.frogModeFound && (
+            <ListEntry
+              position="last"
+              title="Frog mode"
+              checked={settings.frogModeActive}
+              onPress={() => setFrogMode(!settings.frogModeActive)}
+            />
+          )}
+        </ListGroup>
+        <View style={styles.about}>
+          <ListEntry position="only" title="About Scout" onPress={() => router.push('/settings/about')} />
+        </View>
+      </ScrollView>
+      <KeyDialog
+        visible={keyDialog.visible}
+        {...KEYS[field]}
+        value={settings[field]}
+        onSave={(value) => {
+          save(value);
+          closeKeyDialog();
+        }}
+        onDismiss={closeKeyDialog}
+      />
+      <Portal>
+        <Dialog visible={themeDialog} onDismiss={() => setThemeDialog(false)}>
+          <Dialog.Title>Theme</Dialog.Title>
+          <Dialog.Content style={styles.themes}>
+            <RadioButton.Group
+              value={settings.themeMode}
+              onValueChange={(value) => {
+                updateThemeMode(value as ThemeMode);
+                setThemeDialog(false);
+              }}
+            >
+              {Object.entries(THEMES).map(([value, label]) => (
+                <RadioButton.Item key={value} label={label} value={value} style={styles.theme} />
+              ))}
+            </RadioButton.Group>
+          </Dialog.Content>
+        </Dialog>
+      </Portal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+  },
+  header: {
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  firstHeader: {
+    marginTop: 2,
+  },
+  about: {
+    marginTop: 16,
+  },
+  themes: {
+    paddingHorizontal: 0,
+  },
+  theme: {
+    paddingHorizontal: 24,
+  },
+});

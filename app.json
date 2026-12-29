@@ -41,6 +41,13 @@
       ],
       "expo-status-bar",
       [
+        "./plugins/withAccentColor",
+        {
+          "light": "#c8145a",
+          "dark": "#dc1c66"
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
