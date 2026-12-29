@@ -23,7 +23,7 @@ export function usePalette(): Palette {
       solid: colors.primary,
       onSolid: colors.onPrimary,
       tagTint,
-      tagTintCard: tagTint,
+      tagTintCard: mix(colors.primary, colors.surfaceContainerHighest, dark ? 0.3 : 0.17),
       onTagTint: colors.onPrimaryContainer,
       ground: colors.surface,
       edge: colors.outline,
