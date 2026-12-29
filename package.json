@@ -30,6 +30,7 @@
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-text-extractor": "2.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -40,7 +41,8 @@
     "react-native-screens": "~4.31.0",
     "react-native-sortables": "^1.11.1",
     "react-native-svg": "15.16.0",
-    "react-native-worklets": "0.13.3"
+    "react-native-worklets": "0.13.3",
+    "rn-mlkit-ocr": "0.4.0"
   },
   "devDependencies": {
     "@types/color": "^4.2.0",
@@ -52,7 +54,13 @@
     "autolinking": {
       "android": {
         "exclude": [
-          "@expo/ui"
+          "@expo/ui",
+          "expo-text-extractor"
+        ]
+      },
+      "ios": {
+        "exclude": [
+          "rn-mlkit-ocr"
         ]
       }
     }

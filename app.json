@@ -64,9 +64,16 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Scout uses the camera to scan barcodes.",
+          "cameraPermission": "Scout uses the camera to scan barcodes and keys.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "rn-mlkit-ocr",
+        {
+          "ocrModels": ["latin"],
+          "ocrUseBundled": true
         }
       ],
       [
