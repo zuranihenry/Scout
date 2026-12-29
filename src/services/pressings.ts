@@ -56,16 +56,6 @@ export function sharedDetails(candidates: DiscogsSearchResult[]): PressingDetail
   return all[0]!.filter((d, i) => d.value && all.every((details) => details[i]!.value === d.value));
 }
 
-/** A candidate's details, leaving out the ones every candidate shares. */
-export function differingDetails(
-  candidate: DiscogsSearchResult,
-  shared: PressingDetail[],
-): PressingDetail[] {
-  return pressingDetails(candidate).filter(
-    (d) => d.value && !shared.some((s) => s.key === d.key),
-  );
-}
-
 // -- Search result helpers ------------------------------------------
 
 /** Values for the Format filter: every media name and description, e.g. "Vinyl", "Reissue". */

@@ -72,7 +72,7 @@ export default function ListNameDialog({ visible, list, onSubmit, onDismiss }: P
         <Dialog.Actions>
           <Button onPress={onDismiss}>Cancel</Button>
           <Button onPress={submit} disabled={!!error}>
-            {list ? 'Rename' : 'Create'}
+            {list ? 'Save' : 'Create'}
           </Button>
         </Dialog.Actions>
       </Dialog>

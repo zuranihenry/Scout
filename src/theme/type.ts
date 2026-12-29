@@ -36,7 +36,7 @@ export const formatText: TextStyle = {
 export const formatRadius = Platform.select({ ios: 3, default: 4 });
 
 // From this font scale on, the status line moves below the cover
-export const LARGE_TYPE = Platform.select({ ios: 1.7, default: 1.5 });
+const LARGE_TYPE = Platform.select({ ios: 1.7, default: 1.5 });
 
 export function useLargeType(): boolean {
   return useWindowDimensions().fontScale >= LARGE_TYPE;

@@ -173,7 +173,7 @@ export const frogDarkTheme: AppTheme = {
 // Material You starts with Android 12
 export const hasSystemColors = Platform.OS === 'android' && Number(Platform.Version) >= 31;
 
-export function systemTheme(dark: boolean): AppTheme | null {
+function systemTheme(dark: boolean): AppTheme | null {
   const d = Color.android.dynamic as Record<string, string>;
   if (!d.primary) return null;
   const base = dark ? MD3DarkTheme : MD3LightTheme;

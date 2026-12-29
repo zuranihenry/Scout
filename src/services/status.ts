@@ -2,7 +2,7 @@ import type { Album, TrackerEdition, TrackerRequest, TrackerStatus } from '../ty
 import { mediaLabel } from './format';
 import { TRACKERS, trackerStatus, type TrackerId } from './gazelle';
 
-export type TrackerState = 'miss' | 'trump' | 'rep' | 'noflac' | 'unk' | 'wait' | 'ok';
+type TrackerState = 'miss' | 'trump' | 'rep' | 'noflac' | 'unk' | 'wait' | 'ok';
 
 export interface RowStatus {
   tag: { label: string; word: string; filled: boolean } | null;
