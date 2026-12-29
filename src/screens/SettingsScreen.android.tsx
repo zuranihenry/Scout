@@ -4,6 +4,7 @@ import { Appbar, Dialog, Portal, RadioButton, Snackbar, Text, useTheme } from 'r
 import { router, useLocalSearchParams } from 'expo-router';
 import { hasSystemColors, type AppTheme } from '../theme';
 import type { ThemeMode } from '../types';
+import { useKeyScanner } from '../context/KeyScanContext';
 import { useSettings } from '../context/SettingsContext';
 import { useBackup } from '../hooks/useBackup';
 import { KEY_CHECK_TEXT, useKeyChecks } from '../hooks/useKeyChecks';
@@ -35,11 +36,19 @@ const THEMES: Record<ThemeMode, string> = {
   dark: 'Dark',
 };
 
+interface KeyDialogState {
+  visible: boolean;
+  field: keyof typeof KEYS;
+  text?: string;  // Entered before a scan or read by it
+  scanned?: boolean;
+}
+
 export default function SettingsScreen() {
   const { colors } = useTheme<AppTheme>();
   const { focus } = useLocalSearchParams<{ focus?: string }>();
   const { settings, updateToken, updateThemeMode, updateSystemColors, updateRedApiKey, updateOpsApiKey, setFrogMode } = useSettings();
-  const [keyDialog, setKeyDialog] = useState<{ visible: boolean; field: keyof typeof KEYS }>({ visible: false, field: 'discogsToken' });
+  const { open: openKeyScan } = useKeyScanner();
+  const [keyDialog, setKeyDialog] = useState<KeyDialogState>({ visible: false, field: 'discogsToken' });
   const [themeDialog, setThemeDialog] = useState(false);
   const { checks, check } = useKeyChecks();
   const { exportToFile, importFromFile } = useBackup();
@@ -54,7 +63,13 @@ export default function SettingsScreen() {
 
   const { field } = keyDialog;
   const save = { discogsToken: updateToken, redApiKey: updateRedApiKey, opsApiKey: updateOpsApiKey }[field];
-  const closeKeyDialog = () => setKeyDialog({ visible: false, field });
+  const closeKeyDialog = () => setKeyDialog((prev) => ({ ...prev, visible: false }));
+
+  // The dialog would cover the camera, so it closes for the scan
+  const scanKey = (text: string) => {
+    closeKeyDialog();
+    openKeyScan((key) => setKeyDialog({ visible: true, field, text: key ?? text, scanned: !!key }));
+  };
 
   const header = [styles.header, { color: colors.primary }];
   const keyEntry = (name: keyof typeof KEYS, position: 'first' | 'middle' | 'last') => (
@@ -126,7 +141,9 @@ export default function SettingsScreen() {
       <KeyDialog
         visible={keyDialog.visible}
         {...KEYS[field]}
-        value={settings[field]}
+        value={keyDialog.text ?? settings[field]}
+        scanned={!!keyDialog.scanned}
+        onScan={scanKey}
         onSave={(value) => {
           save(value);
           check(field, value);

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
@@ -12,16 +12,21 @@ import {
   SecureField,
   Spacer,
   Text,
+  TextField,
   Toggle,
+  VStack,
   useNativeState,
   type SecureFieldRef,
+  type TextFieldRef,
 } from '@expo/ui/swift-ui';
 import {
   accessibilityHidden,
   accessibilityLabel,
   autocorrectionDisabled,
+  buttonStyle,
   font,
   foregroundStyle,
+  labelStyle,
   layoutPriority,
   multilineTextAlignment,
   scrollDismissesKeyboard,
@@ -30,6 +35,7 @@ import {
 } from '@expo/ui/swift-ui/modifiers';
 import { version as appVersion } from '../../package.json';
 import { useCollection } from '../context/CollectionContext';
+import { useKeyScanner } from '../context/KeyScanContext';
 import { useSettings } from '../context/SettingsContext';
 import { notify } from '../components/alerts';
 import { useBackup } from '../hooks/useBackup';
@@ -153,36 +159,86 @@ interface KeyFieldProps {
 }
 
 function KeyField({ ref, label, placeholder, saved, onSave }: KeyFieldProps) {
+  const palette = usePalette();
   const text = useNativeState(saved);
   const { setText, commit } = useKeyField(saved, onSave);
+  const { open: openKeyScan } = useKeyScanner();
+  const scannedField = useRef<TextFieldRef>(null);
+  const [scanned, setScanned] = useState<string | null>(null);
+  const hasScanned = scanned !== null;
 
   useEffect(() => {
     text.set(saved);
   }, [text, saved]);
 
   // Leaving the screen ends editing too
-  useFocusEffect(useCallback(() => commit, [commit]));
+  const finish = useCallback(() => {
+    commit();
+    setScanned(null);
+  }, [commit]);
+  useFocusEffect(useCallback(() => finish, [finish]));
+
+  // The sheet takes the focus with it, so wait until it has closed
+  useEffect(() => {
+    if (!hasScanned) return;
+    const timer = setTimeout(() => scannedField.current?.focus(), 700);
+    return () => clearTimeout(timer);
+  }, [hasScanned]);
+
+  const scan = () => openKeyScan((key) => {
+    if (!key) return;
+    text.set(key);
+    setText(key);
+    setScanned(key);
+  });
+
+  const field = {
+    text,
+    placeholder,
+    onFocusChange: (focused: boolean) => {
+      if (!focused) finish();
+    },
+    modifiers: [
+      multilineTextAlignment('trailing'),
+      autocorrectionDisabled(),
+      textInputAutocapitalization('never'),
+      submitLabel('done'),
+      accessibilityLabel(label),
+    ],
+  };
 
   return (
-    <HStack>
-      <Text modifiers={[layoutPriority(1), accessibilityHidden()]}>{label}</Text>
-      <SecureField
-        ref={ref}
-        text={text}
-        placeholder={placeholder}
-        onTextChange={setText}
-        onFocusChange={(focused) => {
-          if (!focused) commit();
-        }}
-        modifiers={[
-          multilineTextAlignment('trailing'),
-          autocorrectionDisabled(),
-          textInputAutocapitalization('never'),
-          submitLabel('done'),
-          accessibilityLabel(label),
-        ]}
-      />
-    </HStack>
+    <>
+      <HStack>
+        <Text modifiers={[layoutPriority(1), accessibilityHidden()]}>{label}</Text>
+        {hasScanned ? (
+          <TextField
+            ref={scannedField}
+            {...field}
+            onTextChange={(value) => {
+              setText(value);
+              setScanned(value);
+            }}
+          />
+        ) : (
+          <SecureField ref={ref} {...field} onTextChange={setText} />
+        )}
+        <Button
+          label={`Scan ${label} from a Screen`}
+          systemImage="text.viewfinder"
+          onPress={scan}
+          modifiers={[labelStyle('iconOnly'), buttonStyle('borderless')]}
+        />
+      </HStack>
+      {hasScanned && (
+        <VStack alignment="leading" spacing={4}>
+          <Text modifiers={[font({ textStyle: 'body', design: 'monospaced' })]}>{scanned}</Text>
+          <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle(palette.muted)]}>
+            Compare it with the screen. l, I and 1 or O and 0 are easily mixed up.
+          </Text>
+        </VStack>
+      )}
+    </>
   );
 }
 

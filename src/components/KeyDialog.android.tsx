@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Keyboard, Linking, StyleSheet } from 'react-native';
-import { Button, Dialog, HelperText, Portal, TextInput } from 'react-native-paper';
+import { Keyboard, Linking, StyleSheet, View } from 'react-native';
+import { Button, Dialog, HelperText, IconButton, Portal, TextInput } from 'react-native-paper';
+import { monoText } from '../theme/type';
 
 interface Props {
   visible: boolean;
@@ -8,22 +9,24 @@ interface Props {
   hint: string;
   link?: { label: string; url: string };
   value: string;
+  scanned: boolean;
+  onScan: (text: string) => void;
   onSave: (value: string) => void;
   onDismiss: () => void;
 }
 
-export default function KeyDialog({ visible, title, hint, link, value, onSave, onDismiss }: Props) {
+export default function KeyDialog({ visible, title, hint, link, value, scanned, onScan, onSave, onDismiss }: Props) {
   const [text, setText] = useState('');
   const [shown, setShown] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
-  // Start from the saved key each time the dialog opens
+  // Start from the given key each time the dialog opens
   const [prevVisible, setPrevVisible] = useState(false);
   if (visible !== prevVisible) {
     setPrevVisible(visible);
     if (visible) {
       setText(value);
-      setShown(false);
+      setShown(scanned);
       setKeyboardHeight(0);
     }
   }
@@ -52,27 +55,44 @@ export default function KeyDialog({ visible, title, hint, link, value, onSave, o
       >
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Content>
-          <TextInput
-            mode="outlined"
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={save}
-            secureTextEntry={!shown}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="done"
-            autoFocus
-            accessibilityLabel={title}
-            right={
-              <TextInput.Icon
-                icon={shown ? 'eye-off' : 'eye'}
-                accessibilityLabel={shown ? 'Hide' : 'Show'}
-                onPress={() => setShown(!shown)}
-                forceTextInputFocus={false}
-              />
-            }
-          />
-          <HelperText type="info">{hint}</HelperText>
+          <View style={styles.row}>
+            <TextInput
+              mode="outlined"
+              value={text}
+              onChangeText={setText}
+              onSubmitEditing={save}
+              secureTextEntry={!shown}
+              multiline={scanned && shown}
+              submitBehavior="blurAndSubmit"
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="done"
+              autoFocus={!scanned}
+              accessibilityLabel={title}
+              style={styles.input}
+              contentStyle={scanned && shown && monoText}
+              right={
+                <TextInput.Icon
+                  icon={shown ? 'eye-off' : 'eye'}
+                  accessibilityLabel={shown ? 'Hide' : 'Show'}
+                  onPress={() => setShown(!shown)}
+                  forceTextInputFocus={false}
+                />
+              }
+            />
+            <IconButton
+              icon="text-recognition"
+              accessibilityLabel="Scan from a screen"
+              onPress={() => {
+                Keyboard.dismiss();
+                onScan(text);
+              }}
+              style={styles.scan}
+            />
+          </View>
+          <HelperText type="info">
+            {scanned ? 'Compare it with the screen. l, I and 1 or O and 0 are easily mixed up.' : hint}
+          </HelperText>
           {link && (
             <Button compact onPress={() => Linking.openURL(link.url)} style={styles.link}>
               {link.label}
@@ -89,6 +109,18 @@ export default function KeyDialog({ visible, title, hint, link, value, onSave, o
 }
 
 const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 4,
+  },
+  input: {
+    flex: 1,
+  },
+  scan: {
+    margin: 0,
+    marginRight: -8,
+  },
   link: {
     alignSelf: 'flex-start',
   },

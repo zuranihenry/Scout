@@ -7,6 +7,7 @@ import { SettingsProvider } from '../context/SettingsContext';
 import { RedErrorProvider } from '../context/RedErrorContext';
 import { TrackerCheckProvider } from '../context/TrackerCheckContext';
 import { PressingProvider } from '../context/PressingContext';
+import { KeyScanProvider } from '../context/KeyScanContext';
 import TrackerAlerts from '../components/TrackerAlerts';
 import ThemeRoot from '../theme/ThemeRoot';
 
@@ -19,10 +20,13 @@ export default function RootLayout() {
             <CollectionProvider>
               <TrackerCheckProvider>
                 <PressingProvider>
-                  <Stack screenOptions={{ headerShown: false }}>
-                    <Stack.Screen name="(tabs)" />
-                    <Stack.Screen name="pressing" options={{ presentation: 'modal', headerShown: Platform.OS === 'ios' }} />
-                  </Stack>
+                  <KeyScanProvider>
+                    <Stack screenOptions={{ headerShown: false }}>
+                      <Stack.Screen name="(tabs)" />
+                      <Stack.Screen name="pressing" options={{ presentation: 'modal', headerShown: Platform.OS === 'ios' }} />
+                      <Stack.Screen name="key-scan" options={{ presentation: 'modal', headerShown: Platform.OS === 'ios' }} />
+                    </Stack>
+                  </KeyScanProvider>
                   <TrackerAlerts />
                 </PressingProvider>
               </TrackerCheckProvider>
