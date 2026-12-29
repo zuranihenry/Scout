@@ -8,7 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.frogtools.scout",
+      "bundleIdentifier": "net.zurani.scout",
       "icon": "./assets/ios-icon.icon"
     },
     "plugins": [
@@ -94,7 +94,7 @@
       ]
     ],
     "android": {
-      "package": "app.frogtools.scout",
+      "package": "net.zurani.scout",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
