@@ -5,7 +5,9 @@ import { Stack } from 'expo-router';
 import { CollectionProvider } from '../context/CollectionContext';
 import { SettingsProvider } from '../context/SettingsContext';
 import { RedErrorProvider } from '../context/RedErrorContext';
+import { TrackerCheckProvider } from '../context/TrackerCheckContext';
 import { PressingProvider } from '../context/PressingContext';
+import TrackerAlerts from '../components/TrackerAlerts';
 import ThemeRoot from '../theme/ThemeRoot';
 
 export default function RootLayout() {
@@ -15,12 +17,15 @@ export default function RootLayout() {
         <ThemeRoot>
           <RedErrorProvider>
             <CollectionProvider>
-              <PressingProvider>
-                <Stack screenOptions={{ headerShown: false }}>
-                  <Stack.Screen name="(tabs)" />
-                  <Stack.Screen name="pressing" options={{ presentation: 'modal', headerShown: Platform.OS === 'ios' }} />
-                </Stack>
-              </PressingProvider>
+              <TrackerCheckProvider>
+                <PressingProvider>
+                  <Stack screenOptions={{ headerShown: false }}>
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="pressing" options={{ presentation: 'modal', headerShown: Platform.OS === 'ios' }} />
+                  </Stack>
+                  <TrackerAlerts />
+                </PressingProvider>
+              </TrackerCheckProvider>
             </CollectionProvider>
           </RedErrorProvider>
         </ThemeRoot>
