@@ -1,5 +1,6 @@
 import { AccessibilityInfo, ActionSheetIOS, Alert } from 'react-native';
 import type { Notify } from '../hooks/useNotice';
+import { parseBarcode } from '../services/barcode';
 import type { AlbumList } from '../types';
 
 /** Shows errors. Everything else can be seen on the screen, so it is only announced. */
@@ -35,5 +36,34 @@ export function promptListName(submit: (name: string) => string | null, list?: A
     ],
     'plain-text',
     text,
+  );
+}
+
+/** Asks for the digits of a barcode. onClose runs once the user is done, with or without one. */
+export function promptBarcode(onSubmit: (barcode: string) => void, onClose: () => void, text = '') {
+  Alert.prompt(
+    'Enter Barcode',
+    undefined,
+    [
+      { text: 'Cancel', style: 'cancel', onPress: onClose },
+      {
+        text: 'Look Up',
+        isPreferred: true,
+        onPress: (entered = '') => {
+          const barcode = parseBarcode(entered);
+          if (!barcode) {
+            Alert.alert('Enter the 8 to 14 digits under the bars.', undefined, [
+              { text: 'OK', onPress: () => promptBarcode(onSubmit, onClose, entered) },
+            ]);
+            return;
+          }
+          onClose();
+          onSubmit(barcode);
+        },
+      },
+    ],
+    'plain-text',
+    text,
+    'number-pad',
   );
 }

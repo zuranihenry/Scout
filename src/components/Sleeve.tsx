@@ -63,9 +63,10 @@ interface Props {
   radius?: number;
   frog?: boolean;
   edge?: string;
+  placeholder?: string;
 }
 
-function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge }: Props) {
+function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge, placeholder }: Props) {
   const palette = usePalette();
   const frogIndex = useMemo(() => Math.floor(Math.random() * frogGifs.length), []);
   const colors = carrierColors(palette.dark);
@@ -147,7 +148,7 @@ function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge }: Props
           </G>
         </Svg>
       )}
-      <View style={[styles.cover, { width: size, height: size, borderRadius: radius, backgroundColor: palette.placeholder }]}>
+      <View style={[styles.cover, { width: size, height: size, borderRadius: radius, backgroundColor: placeholder ?? palette.placeholder }]}>
         {source && <Image source={source} style={{ width: size, height: size, borderRadius: radius }} />}
         <View style={[StyleSheet.absoluteFill, styles.coverEdge, { borderRadius: radius }]} />
       </View>
