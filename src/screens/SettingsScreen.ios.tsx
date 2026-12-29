@@ -31,6 +31,8 @@ import {
 import { version as appVersion } from '../../package.json';
 import { useCollection } from '../context/CollectionContext';
 import { useSettings } from '../context/SettingsContext';
+import { notify } from '../components/alerts';
+import { useBackup } from '../hooks/useBackup';
 import { useKeyField } from '../hooks/useKeyField';
 import { KEY_CHECK_TEXT, useKeyChecks, type KeyName } from '../hooks/useKeyChecks';
 import { DISCOGS_TOKEN_URL } from '../services/links';
@@ -43,6 +45,10 @@ export default function SettingsScreen() {
   const { albums } = useCollection();
   const tokenField = useRef<SecureFieldRef>(null);
   const { checks, check } = useKeyChecks();
+  const { exportToFile, importFromFile } = useBackup();
+  const report = (text: string | null) => {
+    if (text) notify(text, { error: true });
+  };
 
   const save = useMemo(() => {
     const checked = (name: KeyName, update: (value: string) => void) => (value: string) => {
@@ -108,6 +114,10 @@ export default function SettingsScreen() {
               onSave={save.opsApiKey}
             />
             {status('opsApiKey')}
+          </Section>
+          <Section title="Backup" footer={<Text>Releases you already have are skipped on import.</Text>}>
+            <Button label="Export Collection…" onPress={() => exportToFile().then(report)} />
+            <Button label="Import Collection…" onPress={() => importFromFile().then(report)} />
           </Section>
           <Section title="About">
             <Button onPress={() => router.push('/settings/about')}>

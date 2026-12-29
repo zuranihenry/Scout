@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useEffect, useReducer, useRef, useCallback, useMemo } from 'react';
 import * as Crypto from 'expo-crypto';
 import type { Album, AlbumList } from '../types';
-import { loadCollection, saveCollection, loadLists, saveLists } from '../services/storage';
+import { loadCollection, saveCollection, loadLists, saveLists, type CollectionExport } from '../services/storage';
 import { DEFAULT_LIST, DEFAULT_LIST_ID, moveAlbumsToList, reorderInList, withListId } from '../services/lists';
 
 type Action =
   | { type: 'SET_ALBUMS'; payload: Album[] }
   | { type: 'ADD_ALBUM'; payload: Album }
+  | { type: 'APPEND_ALBUMS'; payload: Album[] }
   | { type: 'REMOVE_ALBUMS'; payload: string[] }
   | { type: 'REORDER'; payload: { listId: string; from: number; to: number } }
   | { type: 'UPDATE_ALBUM'; payload: { id: string; changes: Partial<Album> } }
@@ -28,6 +29,7 @@ interface CollectionContextValue {
   renameList: (id: string, name: string) => void;
   deleteList: (id: string) => void;
   findBarcode: (barcode: string) => Album | undefined;
+  importCollection: (data: CollectionExport) => number;
 }
 
 const CollectionContext = createContext<CollectionContextValue | null>(null);
@@ -38,6 +40,8 @@ function reducer(state: Album[], action: Action): Album[] {
       return action.payload;
     case 'ADD_ALBUM':
       return [action.payload, ...state];
+    case 'APPEND_ALBUMS':
+      return [...state, ...action.payload];
     case 'REMOVE_ALBUMS': {
       const ids = new Set(action.payload);
       return state.filter((a) => !ids.has(a.id));
@@ -147,6 +151,33 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     [albums],
   );
 
+  // Skips pressings that are already here. A list with a known name is merged into that one.
+  const importCollection = useCallback((data: CollectionExport) => {
+    const byName = new Map(lists.map((l) => [l.name.toLowerCase(), l.id]));
+    const known = new Set(lists.map((l) => l.id));
+    const target = new Map<string, string>();
+    const added: AlbumList[] = [];
+    for (const list of data.lists) {
+      const existing = known.has(list.id) ? list.id : byName.get(list.name.toLowerCase());
+      target.set(list.id, existing ?? list.id);
+      if (existing) continue;
+      added.push(list);
+      known.add(list.id);
+      byName.set(list.name.toLowerCase(), list.id);
+    }
+    const ids = new Set(albums.map((a) => a.id));
+    const pressings = new Set(albums.map((a) => a.discogsId));
+    const imported = data.albums.filter((a) => {
+      if (ids.has(a.id) || pressings.has(a.discogsId)) return false;
+      ids.add(a.id);
+      pressings.add(a.discogsId);
+      return true;
+    }).map((a) => withListId(a, (a.listId && target.get(a.listId)) || DEFAULT_LIST_ID));
+    if (added.length > 0) setCustomLists((prev) => [...prev, ...added]);
+    dispatch({ type: 'APPEND_ALBUMS', payload: imported });
+    return imported.length;
+  }, [albums, lists]);
+
   return (
     <CollectionContext.Provider
       value={{
@@ -164,6 +195,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
         renameList,
         deleteList,
         findBarcode,
+        importCollection,
       }}
     >
       {children}

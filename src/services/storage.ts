@@ -1,12 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import type { Album, Settings, StoredLists, TrackerEdition } from '../types';
+import type { Album, AlbumList, Settings, StoredLists, TrackerEdition } from '../types';
 import { DEFAULT_LIST_ID } from './lists';
 
 const COLLECTION_KEY = 'scout_collection';
 const SETTINGS_KEY = 'scout_settings';
 const LISTS_KEY = 'scout_lists';
 const EDITIONS_KEY = 'scout_editions';
+const EXPORT_VERSION = 1;
 
 // Editions are stored by album id, under the status they belong to
 type StatusField = 'redStatus' | 'opsStatus';
@@ -32,17 +33,22 @@ const DEFAULT_SETTINGS: Settings = {
   systemColors: true,
 };
 
-export async function loadCollection(): Promise<Album[]> {
-  const json = await AsyncStorage.getItem(COLLECTION_KEY);
-  if (!json) return [];
-  const albums = JSON.parse(json) as Album[];
-  if (!Array.isArray(albums)) throw new Error('Stored collection is not a list');
+function migrateAlbums(albums: Album[]): Album[] {
   // Migrate old redStatus objects that lack the 'result' field
   for (const album of albums) {
     if (album.redStatus && !album.redStatus.result) {
       album.redStatus.result = album.redStatus.uploaded ? 'uploaded' : 'not_uploaded';
     }
   }
+  return albums;
+}
+
+export async function loadCollection(): Promise<Album[]> {
+  const json = await AsyncStorage.getItem(COLLECTION_KEY);
+  if (!json) return [];
+  const albums = JSON.parse(json) as Album[];
+  if (!Array.isArray(albums)) throw new Error('Stored collection is not a list');
+  migrateAlbums(albums);
   // The next check brings the editions back, so the collection loads without them
   try {
     const editionsJson = await AsyncStorage.getItem(EDITIONS_KEY);
@@ -149,4 +155,45 @@ export async function saveSettings(settings: Settings): Promise<void> {
   // A key that secure storage refused stays in the JSON, so it isn't lost and moves on the next load
   const moved = SECRET_FIELDS.filter((_, i) => saved[i]);
   await AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(withoutSecrets(settings, moved)));
+}
+
+export interface CollectionExport {
+  albums: Album[];
+  lists: AlbumList[];
+}
+
+export function exportCollection(albums: Album[], lists: AlbumList[]): string {
+  return JSON.stringify({ app: 'scout', version: EXPORT_VERSION, exportedAt: Date.now(), lists, albums }, null, 2);
+}
+
+export function parseCollectionExport(json: string): CollectionExport {
+  let data;
+  try {
+    data = JSON.parse(json);
+  } catch {
+    throw new Error('This file is not a Scout export');
+  }
+  if (data?.app !== 'scout' || !Array.isArray(data.albums)) {
+    throw new Error('This file is not a Scout export');
+  }
+  if (data.version > EXPORT_VERSION) {
+    throw new Error('This export is from a newer version of Scout');
+  }
+  // Exports from before lists existed have none
+  const lists = (Array.isArray(data.lists) ? data.lists : []).filter(isList);
+  return { albums: migrateAlbums(data.albums.filter(isAlbum)), lists };
+}
+
+function isList(l: any): l is AlbumList {
+  return typeof l?.id === 'string' && typeof l.name === 'string' && l.id !== DEFAULT_LIST_ID;
+}
+
+function isAlbum(a: any): a is Album {
+  return typeof a?.id === 'string'
+    && typeof a.discogsId === 'number'
+    && typeof a.title === 'string'
+    && typeof a.artist === 'string'
+    && typeof a.barcode === 'string'
+    && Array.isArray(a.format)
+    && Array.isArray(a.genre);
 }

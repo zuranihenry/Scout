@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Appbar, Dialog, Portal, RadioButton, Text, useTheme } from 'react-native-paper';
+import { Appbar, Dialog, Portal, RadioButton, Snackbar, Text, useTheme } from 'react-native-paper';
 import { router, useLocalSearchParams } from 'expo-router';
 import { hasSystemColors, type AppTheme } from '../theme';
 import type { ThemeMode } from '../types';
 import { useSettings } from '../context/SettingsContext';
+import { useBackup } from '../hooks/useBackup';
 import { KEY_CHECK_TEXT, useKeyChecks } from '../hooks/useKeyChecks';
 import { DISCOGS_TOKEN_URL } from '../services/links';
 import KeyDialog from '../components/KeyDialog';
@@ -41,6 +42,9 @@ export default function SettingsScreen() {
   const [keyDialog, setKeyDialog] = useState<{ visible: boolean; field: keyof typeof KEYS }>({ visible: false, field: 'discogsToken' });
   const [themeDialog, setThemeDialog] = useState(false);
   const { checks, check } = useKeyChecks();
+  const { exportToFile, importFromFile } = useBackup();
+  const [message, setMessage] = useState('');
+  const report = (text: string | null) => setMessage(text ?? '');
 
   useEffect(() => {
     if (focus !== 'discogs') return;
@@ -100,6 +104,21 @@ export default function SettingsScreen() {
             />
           )}
         </ListGroup>
+        <Text variant="labelLarge" accessibilityRole="header" style={header}>Backup</Text>
+        <ListGroup>
+          <ListEntry
+            position="first"
+            title="Export collection"
+            text="Save it as a file in a folder you choose"
+            onPress={() => exportToFile().then(report)}
+          />
+          <ListEntry
+            position="last"
+            title="Import collection"
+            text="Releases you already have are skipped"
+            onPress={() => importFromFile().then(report)}
+          />
+        </ListGroup>
         <View style={styles.about}>
           <ListEntry position="only" title="About Scout" onPress={() => router.push('/settings/about')} />
         </View>
@@ -133,6 +152,9 @@ export default function SettingsScreen() {
           </Dialog.Content>
         </Dialog>
       </Portal>
+      <Snackbar visible={!!message} onDismiss={() => setMessage('')} duration={4000}>
+        {message}
+      </Snackbar>
     </View>
   );
 }
