@@ -46,7 +46,38 @@ jobs:
 
       - name: Build APK
         working-directory: android
-        run: ./gradlew assembleRelease
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            if [ "${{ github.event_name }}" = "release" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is not set"
+              exit 1
+            fi
+            # Without the key this is a test build. It can't update an installed release.
+            ./gradlew assembleRelease
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/scout-release.jks"
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/scout-release.jks" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+          rm -f "$RUNNER_TEMP/scout-release.jks"
+
+      - name: Check APK signature
+        if: github.event_name == 'release' || vars.ANDROID_CERT_SHA256 != ''
+        working-directory: android/app/build/outputs/apk/release
+        env:
+          EXPECTED_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          [ -n "$EXPECTED_SHA256" ] || { echo "::error::ANDROID_CERT_SHA256 is not set"; exit 1; }
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$APKSIGNER" verify --print-certs app-release.apk | grep -qi "certificate SHA-256 digest: $EXPECTED_SHA256" \
+            || { echo "::error::APK is not signed with the release key"; exit 1; }
 
       - name: Rename APK
         working-directory: android/app/build/outputs/apk/release
