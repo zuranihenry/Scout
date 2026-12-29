@@ -2,9 +2,11 @@
 
 ![The Scout icon, a CD rising like the sun over a barcode landscape with a red sky](assets/images/icon-128.png)
 
-A quick and easy way to manage potential uploads. Scan barcodes to look up physical releases (CDs, vinyls, etc) on Discogs, and check availability and request status on RED.
+A quick and easy way to manage potential uploads. Scan barcodes to look up physical releases (CDs, vinyls, etc) on Discogs, and check availability and request status on RED and OPS.
 
-![Screenshot of the Scout app showing the Collections screen, which lists scanned releases and shows upload and request status on RED](assets/images/screenshot.png)
+This is a fork of [frog-tools/Scout](https://github.com/frog-tools/Scout). It installs as a separate app (`net.zurani.scout`) next to the original and doesn't share its collection or API keys.
+
+![Screenshot of the Scout app showing the Collection screen, which lists scanned releases with their status on RED and OPS](assets/images/screenshot.png)
 
 ## Features
 
@@ -14,11 +16,13 @@ A quick and easy way to manage potential uploads. Scan barcodes to look up physi
 - **OPS integration** - The same checks on Orpheus, next to RED when both are set up
 - **Collection management** - Browse, reorder (drag-and-drop), multi-select, and delete releases
 - **Custom lists** - Sort releases into your own lists, choose a list when adding a scan, and move releases between lists
-- **Theming** - Light, dark, and system-default appearance modes
+- **Pressing picker** - Choose the right pressing when a barcode matches several, or decide later
+- **Backup** - Export the collection to a file and import it again
+- **Theming** - Light, dark, and system-default appearance modes, with system colors on Android 12 and later
 
 ## Releases
 
-See the [releases](https://github.com/frog-tools/Scout/releases) page of this project to get the latest version.
+See the [releases](https://github.com/zuranihenry/Scout/releases) page to get the latest version.
 
 ## Configuration
 
@@ -30,11 +34,17 @@ In the app's Settings tab:
 
 ## Install on Android
 
-Allow untrusted sources and install using an `.apk` file.
+Download the `.apk` from the latest release and allow your browser or file manager to install apps. For updates, add `https://github.com/zuranihenry/Scout` in [Obtainium](https://obtainium.imranr.dev).
+
+Release APKs are signed with this certificate (SHA-256): `6349c27024f44568c283db3b94ff15237087074c66d003158473928a3c39e659`. To check a download: `apksigner verify --print-certs Scout-<version>.apk`
 
 ## Install on iOS
 
-Install [SideStore](https://sidestore.io) and add [frog tools](sidestore://source?url=https://frogtools.app/sidestore) as a source. Scout needs iOS 16.4 or later.
+Install [SideStore](https://sidestore.io) and add the `.ipa` from the latest release. Scout needs iOS 16.4 or later. The iOS build has only run in the simulator so far.
+
+## Moving from the original app
+
+The original has no export, so releases have to be added again. The barcode is shown with each release and can be typed in on the Scan tab. API keys have to be entered again too. From this version on, Settings > Backup exports the collection to a file.
 
 ## Building
 
@@ -97,4 +107,6 @@ You can find your device ID with `xcrun devicectl list devices`.
 
 ## Contributing
 
-Bug reports and feature requests are always welcome! Create them on the project's [issues page](https://github.com/frog-tools/Scout/issues). Please also feel free to open a [Pull Request](https://github.com/frog-tools/Scout/pulls) with changes.
+Bug reports and feature requests are always welcome! Create them on the project's [issues page](https://github.com/zuranihenry/Scout/issues). Please also feel free to open a [Pull Request](https://github.com/zuranihenry/Scout/pulls) with changes.
+
+Parts of this fork were written with coding agents.
