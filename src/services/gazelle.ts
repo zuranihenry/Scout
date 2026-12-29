@@ -434,6 +434,22 @@ async function searchRequests(
   return data.response.results;
 }
 
+export type KeyCheck = 'ok' | 'rejected' | 'forbidden' | 'failed';
+
+/** Ask the tracker once whether it accepts the key for a torrent search. */
+export async function checkApiKey(tracker: TrackerId, apiKey: string): Promise<KeyCheck> {
+  const t = TRACKERS[tracker];
+  try {
+    const res = await rateLimitedFetch(t, { action: 'browse', searchstr: 'scout' }, apiKey);
+    if (!res.ok) return 'failed';
+    const data = await readJson<BrowseResponse>(t, res, apiKey);
+    return data.status === 'success' ? 'ok' : 'failed';
+  } catch (err) {
+    if (err instanceof TrackerAuthError) return err.banned ? 'failed' : 'rejected';
+    return err instanceof TrackerForbiddenError ? 'forbidden' : 'failed';
+  }
+}
+
 // -- Normalization utilities ----------------------------------------
 
 /** Strip separators and the leading zeros of each number, and lowercase for catalogue number comparison. */

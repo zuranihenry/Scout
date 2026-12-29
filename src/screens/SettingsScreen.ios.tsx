@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
@@ -32,6 +32,7 @@ import { version as appVersion } from '../../package.json';
 import { useCollection } from '../context/CollectionContext';
 import { useSettings } from '../context/SettingsContext';
 import { useKeyField } from '../hooks/useKeyField';
+import { KEY_CHECK_TEXT, useKeyChecks, type KeyName } from '../hooks/useKeyChecks';
 import { DISCOGS_TOKEN_URL } from '../services/links';
 import { usePalette } from '../theme/palette';
 
@@ -41,6 +42,26 @@ export default function SettingsScreen() {
   const { settings, updateToken, updateRedApiKey, updateOpsApiKey, setFrogMode } = useSettings();
   const { albums } = useCollection();
   const tokenField = useRef<SecureFieldRef>(null);
+  const { checks, check } = useKeyChecks();
+
+  const save = useMemo(() => {
+    const checked = (name: KeyName, update: (value: string) => void) => (value: string) => {
+      update(value);
+      check(name, value);
+    };
+    return {
+      discogsToken: checked('discogsToken', updateToken),
+      redApiKey: checked('redApiKey', updateRedApiKey),
+      opsApiKey: checked('opsApiKey', updateOpsApiKey),
+    };
+  }, [check, updateToken, updateRedApiKey, updateOpsApiKey]);
+
+  const status = (name: KeyName) =>
+    !!settings[name] && !!checks[name] && (
+      <LabeledContent label="Status">
+        <Text>{KEY_CHECK_TEXT[checks[name]]}</Text>
+      </LabeledContent>
+    );
 
   useFocusEffect(
     useCallback(() => {
@@ -65,15 +86,28 @@ export default function SettingsScreen() {
               label="Personal Access Token"
               placeholder="Required"
               saved={settings.discogsToken}
-              onSave={updateToken}
+              onSave={save.discogsToken}
             />
+            {status('discogsToken')}
             <Button label="Get a Token…" onPress={() => Linking.openURL(DISCOGS_TOKEN_URL)} />
           </Section>
           <Section title="RED" footer={<Text>Needs an API key for Torrents and Requests.</Text>}>
-            <KeyField label="API Key" placeholder="Optional" saved={settings.redApiKey} onSave={updateRedApiKey} />
+            <KeyField
+              label="API Key"
+              placeholder="Optional"
+              saved={settings.redApiKey}
+              onSave={save.redApiKey}
+            />
+            {status('redApiKey')}
           </Section>
           <Section title="OPS" footer={<Text>The API token has full access to your account.</Text>}>
-            <KeyField label="API Token" placeholder="Optional" saved={settings.opsApiKey} onSave={updateOpsApiKey} />
+            <KeyField
+              label="API Token"
+              placeholder="Optional"
+              saved={settings.opsApiKey}
+              onSave={save.opsApiKey}
+            />
+            {status('opsApiKey')}
           </Section>
           <Section title="About">
             <Button onPress={() => router.push('/settings/about')}>

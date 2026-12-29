@@ -32,6 +32,14 @@ export function discogsErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Ask Discogs once whether it accepts the token. */
+export async function checkToken(token: string): Promise<'ok' | 'rejected' | 'failed'> {
+  const res = await fetch(`${BASE_URL}/oauth/identity`, { headers: headers(token) }).catch(() => null);
+  if (!res) return 'failed';
+  if (res.status === 401) return 'rejected';
+  return res.ok ? 'ok' : 'failed';
+}
+
 // -- Existing functions ---------------------------------------------
 
 export async function searchByBarcode(

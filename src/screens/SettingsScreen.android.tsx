@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { hasSystemColors, type AppTheme } from '../theme';
 import type { ThemeMode } from '../types';
 import { useSettings } from '../context/SettingsContext';
+import { KEY_CHECK_TEXT, useKeyChecks } from '../hooks/useKeyChecks';
 import { DISCOGS_TOKEN_URL } from '../services/links';
 import KeyDialog from '../components/KeyDialog';
 import { ListEntry, ListGroup } from '../components/ListGroup';
@@ -39,6 +40,7 @@ export default function SettingsScreen() {
   const { settings, updateToken, updateThemeMode, updateSystemColors, updateRedApiKey, updateOpsApiKey, setFrogMode } = useSettings();
   const [keyDialog, setKeyDialog] = useState<{ visible: boolean; field: keyof typeof KEYS }>({ visible: false, field: 'discogsToken' });
   const [themeDialog, setThemeDialog] = useState(false);
+  const { checks, check } = useKeyChecks();
 
   useEffect(() => {
     if (focus !== 'discogs') return;
@@ -55,7 +57,7 @@ export default function SettingsScreen() {
     <ListEntry
       position={position}
       title={KEYS[name].title}
-      text={settings[name] ? '••••••••' : 'Not set'}
+      text={!settings[name] ? 'Not set' : checks[name] ? KEY_CHECK_TEXT[checks[name]] : '••••••••'}
       onPress={() => setKeyDialog({ visible: true, field: name })}
     />
   );
@@ -108,6 +110,7 @@ export default function SettingsScreen() {
         value={settings[field]}
         onSave={(value) => {
           save(value);
+          check(field, value);
           closeKeyDialog();
         }}
         onDismiss={closeKeyDialog}
