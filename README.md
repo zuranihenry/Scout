@@ -109,4 +109,4 @@ You can find your device ID with `xcrun devicectl list devices`.
 
 Bug reports and feature requests are always welcome! Create them on the project's [issues page](https://github.com/zuranihenry/Scout/issues). Please also feel free to open a [Pull Request](https://github.com/zuranihenry/Scout/pulls) with changes.
 
-Parts of this fork were written with coding agents.
+Most of the code in this fork was written by AI coding agents. I decide what goes in and test it on my own phone.
