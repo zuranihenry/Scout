@@ -180,8 +180,9 @@ export default function CollectionScreen() {
     else view.selectList(list.id);
   };
 
-  const listIcon = ({ size }: { size: number }) => (
-    <ListIcon size={size} color={colors.onSurfaceVariant} strokeWidth={2} />
+  const listIcon = useCallback(
+    ({ size }: { size: number }) => <ListIcon size={size} color={colors.onSurfaceVariant} strokeWidth={2} />,
+    [colors.onSurfaceVariant]
   );
 
   return (
