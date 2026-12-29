@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import type { ViewStyle } from 'react-native';
-import { Switch, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 import type { AppTheme } from '../theme';
 
 type Position = 'first' | 'middle' | 'last' | 'only';
@@ -41,8 +41,20 @@ export function ListEntry({ position, title, text, checked, link, onPress }: Ent
         {!!text && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{text}</Text>}
       </View>
       {toggle && (
-        <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
-          <Switch value={checked} />
+        <View
+          style={[
+            styles.track,
+            checked
+              ? { backgroundColor: colors.primary, borderColor: colors.primary, alignItems: 'flex-end' }
+              : { backgroundColor: colors.surfaceContainerHighest, borderColor: colors.outline },
+          ]}
+        >
+          <View
+            style={[
+              styles.thumb,
+              checked ? { backgroundColor: colors.onPrimary } : [styles.thumbOff, { backgroundColor: colors.outline }],
+            ]}
+          />
         </View>
       )}
     </View>
@@ -66,6 +78,26 @@ export function ListEntry({ position, title, text, checked, link, onPress }: Ent
 const styles = StyleSheet.create({
   group: {
     gap: 2,
+  },
+  track: {
+    width: 52,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    paddingHorizontal: 2,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+  },
+  thumb: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+  },
+  thumbOff: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    marginLeft: 4,
   },
   surface: {
     overflow: 'hidden',
