@@ -8,7 +8,7 @@ import { useSettings } from '../context/SettingsContext';
 import { useTrackerCheck } from '../context/TrackerCheckContext';
 import { useChoosePressing } from '../hooks/useChoosePressing';
 import { groupBarcode } from '../services/barcode';
-import { carrierOf, formatLabel, isUnofficial } from '../services/format';
+import { carrierOf, formatLabel, isUnofficial, isPictureDisc, vinylColor } from '../services/format';
 import { TRACKERS, configuredTrackers, trackerNames, trackerStatus, type TrackerId } from '../services/gazelle';
 import { UNOFFICIAL_RULE_URL, discogsReleaseUrl, requestUrl, torrentUrl } from '../services/links';
 import { albumListId, listNameError } from '../services/lists';
@@ -103,7 +103,7 @@ export default function AlbumScreen() {
         contentInsetAdjustmentBehavior="automatic"
       >
         <View style={[styles.head, largeType && styles.stacked]}>
-          <Sleeve uri={album.thumb} carrier={carrierOf(album.format)} size={80} frog={settings.frogModeActive} />
+          <Sleeve uri={album.thumb} carrier={carrierOf(album.format)} vinylColor={vinylColor(album.vinylText)} pictureDisc={isPictureDisc(album.format)} size={80} frog={settings.frogModeActive} />
           <View style={!largeType && styles.fill}>
             <Text
               style={[styles.title, { color: palette.text }]}

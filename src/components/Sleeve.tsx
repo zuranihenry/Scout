@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from 'react';
 import { View, Image, Platform, StyleSheet } from 'react-native';
-import Svg, { Circle, ClipPath, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, ClipPath, G, Image as SvgImage, Path, Rect } from 'react-native-svg';
 import { usePalette } from '../theme/palette';
 import type { Carrier } from '../services/format';
 
@@ -42,6 +42,16 @@ export function carrierColors(dark: boolean) {
   };
 }
 
+function shade(hex: string, to: number, amount: number): string {
+  const mix = (at: number) => Math.round(parseInt(hex.slice(at, at + 2), 16) * (1 - amount) + to * amount);
+  return `rgb(${mix(1)}, ${mix(3)}, ${mix(5)})`;
+}
+
+function isLight(hex: string): boolean {
+  const part = (at: number) => parseInt(hex.slice(at, at + 2), 16);
+  return 0.299 * part(1) + 0.587 * part(3) + 0.114 * part(5) > 150;
+}
+
 /** Width of a cover with the room next to it, where the text starts. It is the same for every carrier. */
 export function sleeveWidth(size: Size): number {
   return size + (size === 80 ? 0.53 * size + 12 : ROOM[size]);
@@ -64,12 +74,21 @@ interface Props {
   frog?: boolean;
   edge?: string;
   placeholder?: string;
+  vinylColor?: string;
+  pictureDisc?: boolean;
 }
 
-function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge, placeholder }: Props) {
+function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge, placeholder, vinylColor, pictureDisc }: Props) {
   const palette = usePalette();
   const frogIndex = useMemo(() => Math.floor(Math.random() * frogGifs.length), []);
   const colors = carrierColors(palette.dark);
+  if (vinylColor) {
+    const light = isLight(vinylColor);
+    colors.vinyl = vinylColor;
+    colors.groove = light ? shade(vinylColor, 0, 0.2) : shade(vinylColor, 255, 0.22);
+    // A pale record would swallow the paper label
+    if (light) colors.label = '#3a3a3c';
+  }
   const line = edge ?? palette.edge;
 
   const cassette = carrier === 'cassette';
@@ -92,7 +111,7 @@ function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge, placeho
   const grooves = (from: number, to: number) => {
     let d = '';
     for (let r = R * from + 1.5; r < R * to; r += 3) d += circle(cx, cy, r);
-    return <Path d={d} stroke={colors.groove} strokeWidth={0.6} fill="none" />;
+    return <Path d={d} stroke={colors.groove} strokeWidth={vinylColor ? 0.8 : 0.6} fill="none" />;
   };
   const rim = <Circle cx={cx} cy={cy} r={R - 0.5} stroke={line} fill="none" />;
 
@@ -102,6 +121,13 @@ function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge, placeho
   const eyes = circle(eyeX, top + 0.3 * h, eye) + circle(eyeX, top + 0.7 * h, eye);
 
   const source = frog ? frogGifs[frogIndex] : uri ? { uri } : null;
+  // A picture disc carries the artwork, which is nearly always the cover
+  const picture = pictureDisc && !frog && uri && (
+    <>
+      <SvgImage href={{ uri }} x={left} y={top} width={w} height={w} preserveAspectRatio="xMidYMid slice" clipPath="url(#disc)" />
+      {rim}
+    </>
+  );
 
   return (
     <View style={{ width: sleeveWidth(size), height: size }}>
@@ -109,6 +135,9 @@ function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge, placeho
         <Svg width={width} height={size} accessible={false}>
           <ClipPath id="clip">
             <Path d={`M0 0H${width}V${size}H0Z${roundRect(0, 0, size, size, radius)}`} clipRule="evenodd" />
+          </ClipPath>
+          <ClipPath id="disc">
+            <Path d={circle(cx, cy, R) + (carrier === 'vinyl7' ? circle(cx, cy, R * 0.22) : '')} clipRule="evenodd" />
           </ClipPath>
           {/* An empty cover is translucent, so nothing is drawn under it */}
           <G clipPath="url(#clip)">
@@ -122,17 +151,25 @@ function Sleeve({ uri, carrier, size, radius = RADIUS[size], frog, edge, placeho
             ) : carrier === 'vinyl' ? (
               <>
                 <Circle cx={cx} cy={cy} r={R} fill={colors.vinyl} />
-                {grooves(0.43, 0.95)}
-                <Circle cx={cx} cy={cy} r={R * 0.324} fill={colors.label} />
+                {picture || (
+                  <>
+                    {grooves(0.43, 0.95)}
+                    <Circle cx={cx} cy={cy} r={R * 0.324} fill={colors.label} />
+                    {(palette.dark || vinylColor) && rim}
+                  </>
+                )}
                 <Circle cx={cx} cy={cy} r={R * 0.024} fill={colors.spindle} />
-                {palette.dark && rim}
               </>
             ) : carrier === 'vinyl7' ? (
               <>
                 {ring(0.22, 1, colors.vinyl)}
-                {ring(0.22, 0.49, colors.label)}
-                {grooves(0.605, 0.935)}
-                {palette.dark && rim}
+                {picture || (
+                  <>
+                    {ring(0.22, 0.49, colors.label)}
+                    {grooves(0.605, 0.935)}
+                    {(palette.dark || vinylColor) && rim}
+                  </>
+                )}
               </>
             ) : (
               <>

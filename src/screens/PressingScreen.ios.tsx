@@ -8,7 +8,7 @@ import { usePressingFilters } from '../hooks/usePressingFilters';
 import { usePressingDetails, detailSections } from '../hooks/usePressingDetails';
 import { stripDiscogsDisambiguator } from '../services/discogs';
 import { mostCommonId, searchImage } from '../services/pressings';
-import { carrierOf } from '../services/format';
+import { carrierOf, isPictureDisc, vinylColor, vinylText } from '../services/format';
 import { usePalette } from '../theme/palette';
 import { monoText } from '../theme/type';
 import Sleeve, { sleeveWidth } from '../components/Sleeve';
@@ -155,7 +155,7 @@ export default function PressingScreen() {
                     >
                       <Sleeve
                         uri={searchImage(candidate) || shown.coverMap?.get(candidate.id)}
-                        carrier={carrierOf(candidate.format)}
+                        carrier={carrierOf(candidate.format)} vinylColor={vinylColor(vinylText(candidate.formats))} pictureDisc={isPictureDisc(candidate.format)}
                         size={40}
                       />
                       <View style={styles.text}>

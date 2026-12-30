@@ -1,4 +1,4 @@
-import type { Album, DiscogsReleaseDetail } from '../types';
+import type { Album, DiscogsFormat, DiscogsReleaseDetail } from '../types';
 import { albumListId } from './lists';
 
 export type Carrier = 'vinyl7' | 'vinyl' | 'cdmini' | 'cd' | 'cassette' | 'none';
@@ -74,6 +74,64 @@ export function carrierQty(detail: DiscogsReleaseDetail | null): number | undefi
   const carrier = detail?.formats.find((f) => ['Vinyl', 'CD', 'CDr', 'SACD', 'Cassette'].includes(f.name));
   const qty = parseInt(carrier?.qty ?? '', 10);
   return qty > 1 ? qty : undefined;
+}
+
+// Black comes first so "Black w/ Red Splatter" stays black
+const VINYL_COLORS: [string, string | null][] = [
+  ['black', null],
+  ['maroon|burgundy|oxblood', '#6e1423'],
+  ['red', '#c8202b'],
+  ['navy', '#1b2a5c'],
+  ['turquoise|teal|aqua', '#1aa6a6'],
+  ['cyan', '#19b5d8'],
+  ['blue', '#1f5fc4'],
+  ['mint', '#8fd6b4'],
+  ['lime', '#9bd22a'],
+  ['olive', '#6b6e2a'],
+  ['green', '#1f8a4c'],
+  ['gold|golden', '#c9a23a'],
+  ['amber', '#d98a1f'],
+  ['yellow', '#f0c81e'],
+  ['orange', '#f07a1a'],
+  ['magenta', '#c2187a'],
+  ['pink', '#f07aa8'],
+  ['purple|violet|lilac|lavender', '#7a3fb0'],
+  ['bronze|copper', '#a8642a'],
+  ['brown', '#6b4226'],
+  ['cream|bone|beige|ivory', '#ead9b8'],
+  ['white', '#f2f1ec'],
+  ['silver', '#b9bcc2'],
+  ['smoke|smoky', '#5a5d63'],
+  ['gr[ae]y', '#8a8d93'],
+  ['clear|transparent', '#d9e2e6'],
+];
+const COLOR_WORDS = VINYL_COLORS.map(([words, color]) => [new RegExp(`\\b(?:${words})\\b`, 'i'), color] as const);
+const NOT_THE_DISC = /label|sleeve|cover|jacket|sticker|insert|obi|print/i;
+
+/** The free text Discogs has for the vinyl of a release, like "Blue Translucent, 180 Gram". */
+export function vinylText(formats?: DiscogsFormat[]): string | undefined {
+  return formats?.find((f) => f.name === 'Vinyl' && f.text)?.text;
+}
+
+/** The colour of a pressing, read from the first colour its text names. Black and unknown give nothing. */
+export function vinylColor(text?: string): string | undefined {
+  if (!text) return undefined;
+  let first: { at: number; color: string | null } | undefined;
+  let offset = 0;
+  for (const part of text.split(/[,;]/)) {
+    if (!NOT_THE_DISC.test(part)) {
+      for (const [words, color] of COLOR_WORDS) {
+        const at = part.search(words);
+        if (at >= 0 && (!first || offset + at < first.at)) first = { at: offset + at, color };
+      }
+    }
+    offset += part.length + 1;
+  }
+  return first?.color ?? undefined;
+}
+
+export function isPictureDisc(format: string[]): boolean {
+  return namesIn(format)('picture disc');
 }
 
 /** Albums that look the same in their list, so they need the catalog number to tell them apart. */

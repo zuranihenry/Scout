@@ -16,6 +16,7 @@ export interface Album {
   catalogNumber: string;
   country?: string;
   formatQty?: number;           // Count of the first carrier, saved when above one
+  vinylText?: string;           // Discogs' free text for the vinyl, e.g. "Blue Translucent"
   addedAt: number;
   redStatus?: TrackerStatus;
   opsStatus?: TrackerStatus;

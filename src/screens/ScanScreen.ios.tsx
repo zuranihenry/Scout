@@ -7,7 +7,7 @@ import { SymbolView, type SFSymbol } from 'expo-symbols';
 import { useSettings } from '../context/SettingsContext';
 import { useCameraPermission } from '../hooks/useCameraPermission';
 import { useScan } from '../hooks/useScan';
-import { carrierOf, formatLabel } from '../services/format';
+import { carrierOf, formatLabel, isPictureDisc, vinylColor } from '../services/format';
 import { usePalette } from '../theme/palette';
 import { monoText, useLargeType } from '../theme/type';
 import FormatBox from '../components/FormatBox';
@@ -140,7 +140,7 @@ export default function ScanScreen() {
               Last Added to {scan.lastList.name}
             </Text>
             <View style={styles.lastRow}>
-              <Sleeve uri={scan.lastAdded.thumb} carrier={carrierOf(scan.lastAdded.format)} size={40} />
+              <Sleeve uri={scan.lastAdded.thumb} carrier={carrierOf(scan.lastAdded.format)} vinylColor={vinylColor(scan.lastAdded.vinylText)} pictureDisc={isPictureDisc(scan.lastAdded.format)} size={40} />
               <View style={styles.fill}>
                 <Text style={[styles.headline, { color: palette.text }]} dynamicTypeRamp="headline" numberOfLines={1}>
                   {scan.lastAdded.title}
@@ -215,7 +215,7 @@ function ResultCard({ scan }: { scan: ReturnType<typeof useScan> }) {
   return (
     <View style={styles.card}>
       <View style={[styles.head, largeType && styles.stacked]}>
-        <Sleeve uri={preview.thumb} carrier={carrierOf(preview.format)} size={80} frog={settings.frogModeActive} />
+        <Sleeve uri={preview.thumb} carrier={carrierOf(preview.format)} vinylColor={vinylColor(preview.vinylText)} pictureDisc={isPictureDisc(preview.format)} size={80} frog={settings.frogModeActive} />
         <View style={!largeType && styles.fill}>
           <Text style={[styles.name, { color: palette.text }]} dynamicTypeRamp="title3" accessibilityRole="header">
             {preview.title}

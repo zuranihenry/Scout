@@ -26,7 +26,7 @@ import { usePressingFilters, type PressingFilter } from '../hooks/usePressingFil
 import { usePressingDetails, detailSections } from '../hooks/usePressingDetails';
 import { stripDiscogsDisambiguator } from '../services/discogs';
 import { mostCommonId, searchImage } from '../services/pressings';
-import { carrierOf } from '../services/format';
+import { carrierOf, isPictureDisc, vinylColor, vinylText } from '../services/format';
 import { monoText } from '../theme/type';
 import Sleeve, { sleeveWidth } from '../components/Sleeve';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -108,7 +108,7 @@ export default function PressingScreen() {
           <View style={styles.item}>
             <Sleeve
               uri={searchImage(candidate) || shown.coverMap?.get(candidate.id)}
-              carrier={carrierOf(candidate.format)}
+              carrier={carrierOf(candidate.format)} vinylColor={vinylColor(vinylText(candidate.formats))} pictureDisc={isPictureDisc(candidate.format)}
               size={40}
             />
             <View style={styles.text}>

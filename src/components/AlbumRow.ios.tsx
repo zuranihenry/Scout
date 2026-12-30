@@ -5,7 +5,7 @@ import { SymbolView } from 'expo-symbols';
 import Sortable from 'react-native-sortables';
 import type { Album } from '../types';
 import type { RowStatus } from '../services/status';
-import { carrierOf, formatLabel, formatSpoken } from '../services/format';
+import { carrierOf, formatLabel, formatSpoken, isPictureDisc, vinylColor } from '../services/format';
 import { usePalette } from '../theme/palette';
 import { monoText, rowText, useLargeType } from '../theme/type';
 import FormatBox from './FormatBox';
@@ -55,7 +55,7 @@ function Row({ album, status, catalog, frog, first, selecting, selected, onPress
             )}
           </View>
         )}
-        <Sleeve uri={album.thumb} carrier={carrierOf(album.format)} size={56} frog={frog} />
+        <Sleeve uri={album.thumb} carrier={carrierOf(album.format)} vinylColor={vinylColor(album.vinylText)} pictureDisc={isPictureDisc(album.format)} size={56} frog={frog} />
         <View style={styles.text}>
           <View style={styles.names}>
             <Text style={[styles.title, { color: palette.text }]} numberOfLines={lines} dynamicTypeRamp="headline">

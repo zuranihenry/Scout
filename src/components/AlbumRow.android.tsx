@@ -4,7 +4,7 @@ import { Divider, IconButton, Text, TouchableRipple, useTheme } from 'react-nati
 import type { Album } from '../types';
 import type { AppTheme } from '../theme';
 import type { RowStatus } from '../services/status';
-import { carrierOf, formatLabel, formatSpoken } from '../services/format';
+import { carrierOf, formatLabel, formatSpoken, isPictureDisc, vinylColor } from '../services/format';
 import { monoText, rowText, useLargeType } from '../theme/type';
 import FormatBox from './FormatBox';
 import { groupCorners } from './ListGroup';
@@ -71,7 +71,7 @@ function Row({
       >
         <View style={styles.head}>
           <View style={styles.main}>
-            <Sleeve uri={album.thumb} carrier={carrierOf(album.format)} size={56} frog={frog} edge={edge} />
+            <Sleeve uri={album.thumb} carrier={carrierOf(album.format)} vinylColor={vinylColor(album.vinylText)} pictureDisc={isPictureDisc(album.format)} size={56} frog={frog} edge={edge} />
             <View style={styles.text}>
               <View style={styles.names}>
                 <Text

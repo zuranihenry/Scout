@@ -7,7 +7,7 @@ import type { AppTheme } from '../theme';
 import { useSettings } from '../context/SettingsContext';
 import { useCameraPermission } from '../hooks/useCameraPermission';
 import { useScan } from '../hooks/useScan';
-import { carrierOf, formatLabel } from '../services/format';
+import { carrierOf, formatLabel, isPictureDisc, vinylColor } from '../services/format';
 import { monoText, useLargeType } from '../theme/type';
 import BarcodeDialog from '../components/BarcodeDialog';
 import FormatBox from '../components/FormatBox';
@@ -119,7 +119,7 @@ export default function ScanScreen() {
               Last added to {scan.lastList.name}
             </Text>
             <View style={styles.lastRow}>
-              <Sleeve uri={scan.lastAdded.thumb} carrier={carrierOf(scan.lastAdded.format)} size={40} />
+              <Sleeve uri={scan.lastAdded.thumb} carrier={carrierOf(scan.lastAdded.format)} vinylColor={vinylColor(scan.lastAdded.vinylText)} pictureDisc={isPictureDisc(scan.lastAdded.format)} size={40} />
               <View style={styles.fill}>
                 <Text variant="titleMedium" numberOfLines={1}>{scan.lastAdded.title}</Text>
                 <Text variant="bodyMedium" numberOfLines={1} style={muted}>{scan.lastAdded.artist}</Text>
@@ -175,7 +175,7 @@ function ResultCard({ scan, onNewList }: { scan: ReturnType<typeof useScan>; onN
       <View style={[styles.head, largeType && styles.stacked]}>
         <Sleeve
           uri={preview.thumb}
-          carrier={carrierOf(preview.format)}
+          carrier={carrierOf(preview.format)} vinylColor={vinylColor(preview.vinylText)} pictureDisc={isPictureDisc(preview.format)}
           size={80}
           frog={settings.frogModeActive}
           placeholder={colors.surfaceContainer}

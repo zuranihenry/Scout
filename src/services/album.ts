@@ -1,6 +1,6 @@
 import type { Album, DiscogsSearchResult, DiscogsReleaseDetail } from '../types';
 import { parseArtistTitle } from './discogs';
-import { carrierQty } from './format';
+import { carrierQty, vinylText } from './format';
 import { searchImage } from './pressings';
 
 /** The album fields that come from a Discogs release. */
@@ -26,5 +26,6 @@ export function albumFromRelease(
     catalogNumber: detail?.labels[0]?.catno ?? hit.catno ?? '',
     country: detail?.country,
     formatQty: carrierQty(detail),
+    vinylText: vinylText(detail?.formats ?? hit.formats),
   };
 }
