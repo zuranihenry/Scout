@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, RefreshControl, ScrollView, StyleSheet, Text as PlainText, View } from 'react-native';
-import { ActivityIndicator, Appbar, Button, Chip, Menu, Snackbar, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Appbar, Button, Chip, Divider, Menu, Snackbar, Text, useTheme } from 'react-native-paper';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import Sortable from 'react-native-sortables';
 import type { SortableGridRenderItem } from 'react-native-sortables';
@@ -22,12 +22,20 @@ import Crate from '../components/Crate';
 import KeyNotice from '../components/KeyNotice';
 import ListNameDialog from '../components/ListNameDialog';
 import { ListIcon } from '../components/icons';
+import { SHOWS, SORTS, type Show, type SortBy } from '../services/view';
 
 const EMPTY_TEXT = {
   none: ['No releases yet', 'Scan a barcode to add your first release.'],
   list: ['No releases in this list', 'Move releases here from Collection, or scan into this list.'],
   error: ["Couldn't load your collection", "Restart the app to try again. New scans won't be saved until it loads."],
+  filter: ['Nothing to show', 'No release in this list matches the filter.'],
 };
+
+const SHOW_NAMES: Record<Show, string> = { all: 'All releases', todo: 'Needs work', missing: 'Missing', request: 'With request' };
+const SORT_NAMES: Record<SortBy, string> = { added: 'Sort by date added', bounty: 'Sort by bounty', artist: 'Sort by artist' };
+
+// Keeps the titles in one column with the checked entry
+const BLANK_ICON = () => null;
 
 function positionOf(index: number, count: number) {
   if (count === 1) return 'only';
@@ -247,6 +255,40 @@ export default function CollectionScreen() {
         <Appbar.Header mode="small" elevated={scrolled && !empty} style={styles.header}>
           <Appbar.Content title="Collection" />
           <Menu
+            visible={openMenu === 'view'}
+            onDismiss={closeMenu}
+            anchorPosition="bottom"
+            statusBarHeight={0}
+            contentStyle={styles.menu}
+            anchor={
+              <Appbar.Action
+                icon="filter-variant"
+                accessibilityLabel="Filter and sort"
+                color={view.show !== 'all' || view.sortBy !== 'added' ? colors.primary : undefined}
+                disabled={view.loadError || view.listSize === 0 || refreshing}
+                onPress={() => setOpenMenu('view')}
+              />
+            }
+          >
+            {SHOWS.map((show) => (
+              <Menu.Item
+                key={show}
+                leadingIcon={view.show === show ? 'check' : BLANK_ICON}
+                title={SHOW_NAMES[show]}
+                onPress={fromMenu(() => view.setShow(show))}
+              />
+            ))}
+            <Divider />
+            {SORTS.map((sortBy) => (
+              <Menu.Item
+                key={sortBy}
+                leadingIcon={view.sortBy === sortBy ? 'check' : BLANK_ICON}
+                title={SORT_NAMES[sortBy]}
+                onPress={fromMenu(() => view.setSortBy(sortBy))}
+              />
+            ))}
+          </Menu>
+          <Menu
             visible={openMenu === 'more'}
             onDismiss={closeMenu}
             anchorPosition="bottom"
@@ -256,7 +298,7 @@ export default function CollectionScreen() {
               <Appbar.Action
                 icon="dots-vertical"
                 accessibilityLabel="More"
-                disabled={view.loadError || albums.length === 0 || refreshing}
+                disabled={view.loadError || view.listSize === 0 || refreshing}
                 onPress={() => setOpenMenu('more')}
               />
             }
@@ -272,6 +314,7 @@ export default function CollectionScreen() {
             {trackers.length > 0 && (
               <Menu.Item title="Select not checked" onPress={fromMenu(view.selectUnchecked)} />
             )}
+            <Menu.Item title="Share list" disabled={albums.length === 0} onPress={fromMenu(view.share)} />
           </Menu>
         </Appbar.Header>
       )}
@@ -337,6 +380,11 @@ export default function CollectionScreen() {
               style={styles.emptyButton}
             >
               Scan
+            </Button>
+          )}
+          {empty === 'filter' && (
+            <Button mode="contained-tonal" onPress={() => view.setShow('all')} style={styles.emptyButton}>
+              Show all
             </Button>
           )}
         </ScrollView>

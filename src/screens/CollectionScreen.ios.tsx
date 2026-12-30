@@ -17,12 +17,17 @@ import Crate from '../components/Crate';
 import ListMenu from '../components/ListMenu';
 import PillButton from '../components/PillButton';
 import { confirmDelete, notify, promptListName } from '../components/alerts';
+import { SHOWS, SORTS, type Show, type SortBy } from '../services/view';
 
 const EMPTY_TEXT = {
   none: ['No Releases Yet', 'Scan a barcode to add your first release.'],
   list: ['No Releases in This List', 'Move releases here from Collection, or scan into this list.'],
   error: ["Couldn't Load Your Collection", "Restart the app to try again. New scans won't be saved until it loads."],
+  filter: ['Nothing to Show', 'No release in this list matches the filter.'],
 };
+
+const SHOW_NAMES: Record<Show, string> = { all: 'All Releases', todo: 'Needs Work', missing: 'Missing', request: 'With Request' };
+const SORT_NAMES: Record<SortBy, string> = { added: 'Date Added', bounty: 'Bounty', artist: 'Artist' };
 
 export default function CollectionScreen() {
   const palette = usePalette();
@@ -175,9 +180,9 @@ export default function CollectionScreen() {
             <Stack.Toolbar.Menu
               icon="ellipsis"
               accessibilityLabel="More"
-              disabled={unavailable || (albums.length === 0 && !ownList)}
+              disabled={unavailable || (view.listSize === 0 && !ownList)}
             >
-              <Stack.Toolbar.MenuAction disabled={lookupLoading || albums.length === 0} onPress={view.refresh}>
+              <Stack.Toolbar.MenuAction disabled={lookupLoading || view.listSize === 0} onPress={view.refresh}>
                 Refresh Status
               </Stack.Toolbar.MenuAction>
               {trackers.map((tracker) => (
@@ -194,6 +199,25 @@ export default function CollectionScreen() {
                   Select Not Checked
                 </Stack.Toolbar.MenuAction>
               )}
+              <Stack.Toolbar.Menu inline>
+                <Stack.Toolbar.Menu title="Show" icon="line.3.horizontal.decrease">
+                  {SHOWS.map((show) => (
+                    <Stack.Toolbar.MenuAction key={show} isOn={view.show === show} onPress={() => view.setShow(show)}>
+                      {SHOW_NAMES[show]}
+                    </Stack.Toolbar.MenuAction>
+                  ))}
+                </Stack.Toolbar.Menu>
+                <Stack.Toolbar.Menu title="Sort By" icon="arrow.up.arrow.down">
+                  {SORTS.map((sortBy) => (
+                    <Stack.Toolbar.MenuAction key={sortBy} isOn={view.sortBy === sortBy} onPress={() => view.setSortBy(sortBy)}>
+                      {SORT_NAMES[sortBy]}
+                    </Stack.Toolbar.MenuAction>
+                  ))}
+                </Stack.Toolbar.Menu>
+                <Stack.Toolbar.MenuAction icon="square.and.arrow.up" disabled={albums.length === 0} onPress={view.share}>
+                  Share List…
+                </Stack.Toolbar.MenuAction>
+              </Stack.Toolbar.Menu>
               {ownList && (
                 <Stack.Toolbar.Menu inline>
                   <Stack.Toolbar.MenuAction
@@ -230,6 +254,9 @@ export default function CollectionScreen() {
           </Text>
           {empty === 'none' && (
             <PillButton title="Scan" kind="filled" onPress={() => router.navigate('/scan')} style={styles.emptyButton} />
+          )}
+          {empty === 'filter' && (
+            <PillButton title="Show All" kind="grey" onPress={() => view.setShow('all')} style={styles.emptyButton} />
           )}
         </ScrollView>
       ) : (
