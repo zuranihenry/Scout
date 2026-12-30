@@ -178,8 +178,8 @@ export default function CollectionScreen() {
               Select
             </Stack.Toolbar.Button>
             <Stack.Toolbar.Menu
-              icon="ellipsis"
-              accessibilityLabel="More"
+              icon={view.show === 'all' ? 'ellipsis' : 'line.3.horizontal.decrease'}
+              accessibilityLabel={view.show === 'all' ? 'More' : `More, showing ${SHOW_NAMES[view.show]}`}
               disabled={unavailable || (view.listSize === 0 && !ownList)}
             >
               <Stack.Toolbar.MenuAction disabled={lookupLoading || view.listSize === 0} onPress={view.refresh}>
