@@ -8,7 +8,8 @@ import { usePressing } from '../context/PressingContext';
 import { useRedError } from '../context/RedErrorContext';
 import { useSettings } from '../context/SettingsContext';
 import { albumFromRelease } from '../services/album';
-import { searchByBarcode, fetchReleaseDetail, fetchReleaseImages, discogsErrorMessage } from '../services/discogs';
+import { parseBarcode, releaseBarcode } from '../services/barcode';
+import { searchByBarcode, searchByText, fetchReleaseDetail, fetchReleaseImages, discogsErrorMessage } from '../services/discogs';
 import {
   getTrackerStatus,
   apiKeyFor,
@@ -56,6 +57,8 @@ export function useScan(focused: boolean) {
   const scanLockRef = useRef(false);
   const releaseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scannedBarcodeRef = useRef('');
+  // Set while a release is looked up by text, where the barcode comes from Discogs
+  const typedRef = useRef(false);
   const cooldownRef = useRef({ barcode: '', until: 0 });
   const trackerLookupRef = useRef<{ releaseId: number; promises: Partial<Record<TrackerId, Promise<TrackerStatus>>> } | null>(null);
   const rejectedKeys = useRef(new Set<string>());
@@ -130,6 +133,10 @@ export function useScan(focused: boolean) {
   }, []);
 
   const showResult = useCallback((hit: DiscogsSearchResult, detail: DiscogsReleaseDetail, confirmed: boolean) => {
+    if (typedRef.current) {
+      scannedBarcodeRef.current = releaseBarcode(detail.identifiers);
+      detail.barcode = scannedBarcodeRef.current;
+    }
     setResult(hit);
     setReleaseDetail(detail);
     setPressingConfirmed(confirmed);
@@ -208,10 +215,11 @@ export function useScan(focused: boolean) {
   }, [open, update, close, showResult, releaseScan]);
 
   const lookupBarcode = useCallback(
-    async (data: string, { skipDuplicateCheck = false } = {}) => {
+    async (data: string, { skipDuplicateCheck = false, typed = false } = {}) => {
       if (scanLockRef.current) return;
       scanLockRef.current = true;
-      scannedBarcodeRef.current = data;
+      typedRef.current = typed;
+      scannedBarcodeRef.current = typed ? '' : data;
       // Its action was for the barcode before this one
       if (noticeRef.current?.action) clear();
 
@@ -223,7 +231,7 @@ export function useScan(focused: boolean) {
         return;
       }
 
-      const existing = findBarcode(data);
+      const existing = typed ? undefined : findBarcode(data);
       if (!skipDuplicateCheck && existing) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         notify(`Already in ${findList(lists, albumListId(existing)).name}`, {
@@ -248,16 +256,16 @@ export function useScan(focused: boolean) {
         releaseTimer.current = setTimeout(releaseScan, ERROR_PAUSE);
       };
 
-      setBarcode(data);
+      setBarcode(typed ? null : data);
       setState('looking_up');
 
       try {
         const token = settings.discogsToken;
-        const results = await searchByBarcode(data, token);
+        const results = typed ? await searchByText(data, token) : await searchByBarcode(data, token);
         const releases = results.filter((r) => r.type === 'release');
 
         if (releases.length === 0) {
-          fail('No results for this barcode');
+          fail(typed ? 'No results on Discogs' : 'No results for this barcode');
           return;
         }
 
@@ -282,7 +290,7 @@ export function useScan(focused: boolean) {
           label: ios ? 'Try Again' : 'Try again',
           onPress: () => {
             releaseScan();
-            lookupBarcode(data, { skipDuplicateCheck });
+            lookupBarcode(data, { skipDuplicateCheck, typed });
           },
         });
       }
@@ -378,7 +386,11 @@ export function useScan(focused: boolean) {
     notice,
     clearNotice: clear,
     onScanned,
-    lookup: (code: string) => { lookupBarcode(code); },
+    // Typed input is a barcode, or anything else Discogs can search for
+    lookup: (text: string) => {
+      const code = parseBarcode(text);
+      lookupBarcode(code ?? text.trim(), { typed: !code });
+    },
     add,
     dismiss,
     active,

@@ -76,7 +76,7 @@ export default function ScanScreen() {
                 iconColor="#ffffff"
                 containerColor="rgba(0, 0, 0, 0.55)"
                 onPress={() => scan.setManual(true)}
-                accessibilityLabel="Enter barcode"
+                accessibilityLabel="Look up without scanning"
                 style={styles.cameraButton}
               />
               <IconButton

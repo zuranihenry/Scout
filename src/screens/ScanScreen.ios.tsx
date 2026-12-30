@@ -81,7 +81,7 @@ export default function ScanScreen() {
           )}
           {scan.active && state === 'idle' && (
             <View style={styles.cameraButtons} pointerEvents="box-none">
-              <CameraButton symbol="keyboard" label="Enter barcode" onPress={enterBarcode} />
+              <CameraButton symbol="keyboard" label="Look up without scanning" onPress={enterBarcode} />
               <CameraButton
                 symbol={scan.torch ? 'flashlight.on.fill' : 'flashlight.off.fill'}
                 label={scan.torch ? 'Turn off flashlight' : 'Turn on flashlight'}

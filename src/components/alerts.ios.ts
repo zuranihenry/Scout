@@ -1,6 +1,5 @@
 import { AccessibilityInfo, ActionSheetIOS, Alert } from 'react-native';
 import type { Notify } from '../hooks/useNotice';
-import { parseBarcode } from '../services/barcode';
 import type { AlbumList } from '../types';
 
 /** Shows errors. Everything else can be seen on the screen, so it is only announced. */
@@ -39,31 +38,30 @@ export function promptListName(submit: (name: string) => string | null, list?: A
   );
 }
 
-/** Asks for the digits of a barcode. onClose runs once the user is done, with or without one. */
-export function promptBarcode(onSubmit: (barcode: string) => void, onClose: () => void, text = '') {
+/** Asks for a barcode, a catalog number or a title. onClose runs once the user is done, with or without one. */
+export function promptBarcode(onSubmit: (text: string) => void, onClose: () => void, text = '') {
   Alert.prompt(
-    'Enter Barcode',
-    undefined,
+    'Look Up a Release',
+    'Enter a barcode, a catalog number or a title.',
     [
       { text: 'Cancel', style: 'cancel', onPress: onClose },
       {
         text: 'Look Up',
         isPreferred: true,
         onPress: (entered = '') => {
-          const barcode = parseBarcode(entered);
-          if (!barcode) {
-            Alert.alert('Enter the 8 to 14 digits under the bars.', undefined, [
+          const query = entered.trim();
+          if (query.length < 3) {
+            Alert.alert('Enter at least three characters.', undefined, [
               { text: 'OK', onPress: () => promptBarcode(onSubmit, onClose, entered) },
             ]);
             return;
           }
           onClose();
-          onSubmit(barcode);
+          onSubmit(query);
         },
       },
     ],
     'plain-text',
     text,
-    'number-pad',
   );
 }

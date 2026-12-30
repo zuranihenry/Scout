@@ -40,6 +40,15 @@ export async function checkToken(token: string): Promise<'ok' | 'rejected' | 'fa
   return res.ok ? 'ok' : 'failed';
 }
 
+/** Releases matching a catalog number or words from artist and title. */
+export async function searchByText(query: string, token?: string): Promise<DiscogsSearchResult[]> {
+  const url = `${BASE_URL}/database/search?q=${encodeURIComponent(query)}&type=release&per_page=50`;
+  const res = await fetch(url, { headers: headers(token) });
+  if (!res.ok) throw new DiscogsError(res.status);
+  const data: DiscogsSearchResponse = await res.json();
+  return data.results;
+}
+
 // -- Existing functions ---------------------------------------------
 
 export async function searchByBarcode(

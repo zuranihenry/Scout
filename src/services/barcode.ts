@@ -10,6 +10,15 @@ export function parseBarcode(text: string): string | null {
   return BARCODE_PATTERN.test(barcode) ? barcode : null;
 }
 
+/** The barcode Discogs has for a release, for releases found without scanning one. */
+export function releaseBarcode(identifiers: { type: string; value: string }[]): string {
+  for (const identifier of identifiers) {
+    const barcode = identifier.type === 'Barcode' ? parseBarcode(identifier.value.replace(/[^\d\s]/g, '')) : null;
+    if (barcode) return barcode;
+  }
+  return '';
+}
+
 /** Spaced out the way it is printed under the bars. */
 export function groupBarcode(code: string): string {
   if (code.length === 13) return `${code[0]} ${code.slice(1, 7)} ${code.slice(7)}`;

@@ -1,11 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Keyboard } from 'react-native';
 import { Portal, Dialog, TextInput, HelperText, Button } from 'react-native-paper';
-import { parseBarcode } from '../services/barcode';
 
 interface Props {
   visible: boolean;
-  onSubmit: (barcode: string) => void;
+  onSubmit: (text: string) => void;
   onDismiss: () => void;
 }
 
@@ -34,10 +33,11 @@ export default function BarcodeDialog({ visible, onSubmit, onDismiss }: Props) {
     };
   }, [visible]);
 
-  const barcode = parseBarcode(text);
+  const query = text.trim();
+  const ready = query.length >= 3;
 
   const submit = () => {
-    if (visible && barcode) onSubmit(barcode);
+    if (visible && ready) onSubmit(query);
   };
 
   return (
@@ -47,25 +47,24 @@ export default function BarcodeDialog({ visible, onSubmit, onDismiss }: Props) {
         onDismiss={onDismiss}
         style={keyboardHeight ? { marginBottom: keyboardHeight } : undefined}
       >
-        <Dialog.Title>Enter barcode</Dialog.Title>
+        <Dialog.Title>Look up a release</Dialog.Title>
         <Dialog.Content>
           <TextInput
             mode="outlined"
-            label="Barcode"
+            label="Barcode, catalog number or title"
             value={text}
             onChangeText={setText}
             onSubmitEditing={submit}
-            keyboardType="number-pad"
             returnKeyType="search"
             autoFocus
           />
           <HelperText type="info">
-            The 8 to 14 digits under the bars
+            Without a barcode you pick the pressing from a list
           </HelperText>
         </Dialog.Content>
         <Dialog.Actions>
           <Button onPress={onDismiss}>Cancel</Button>
-          <Button onPress={submit} disabled={!barcode}>
+          <Button onPress={submit} disabled={!ready}>
             Look up
           </Button>
         </Dialog.Actions>
