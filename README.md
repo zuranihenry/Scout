@@ -13,10 +13,11 @@ This is a fork of [frog-tools/Scout](https://github.com/frog-tools/Scout). It in
 
 ## Features
 
-- Scan EAN/UPC barcodes with the camera, or type them in
+- Scan EAN/UPC barcodes with the camera, or look a release up by catalog number or title
+- Scan a whole stack in one go
 - Pick the right pressing when a barcode matches several, or decide later
 - Status on RED and OPS: missing, trumpable, no FLAC, open requests with their bounty
-- Keep releases in a collection and in your own lists
+- Keep releases in a collection and in your own lists, filter and sort them, share a list as text
 - Export the collection to a file and import it again
 - Light and dark, with system colors on Android 12 and later
 
