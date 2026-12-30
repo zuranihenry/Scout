@@ -7,6 +7,7 @@ import { useCollection } from '../context/CollectionContext';
 import { usePressing } from '../context/PressingContext';
 import { useRedError } from '../context/RedErrorContext';
 import { useSettings } from '../context/SettingsContext';
+import { useTrackerCheck } from '../context/TrackerCheckContext';
 import { albumFromRelease } from '../services/album';
 import { parseBarcode, releaseBarcode } from '../services/barcode';
 import { searchByBarcode, searchByText, fetchReleaseDetail, fetchReleaseImages, discogsErrorMessage } from '../services/discogs';
@@ -21,7 +22,7 @@ import {
   type TrackerId,
 } from '../services/gazelle';
 import { albumListId, findList, listNameError } from '../services/lists';
-import { searchImage } from '../services/pressings';
+import { searchImage, sortByPopularity } from '../services/pressings';
 import { rowStatus, trackerState } from '../services/status';
 import type { Album, AlbumList, DiscogsSearchResult, DiscogsReleaseDetail, TrackerStatus } from '../types';
 import { useNotice, type Notice } from './useNotice';
@@ -54,6 +55,10 @@ export function useScan(focused: boolean) {
   const [torch, setTorch] = useState(false);
   const [manual, setManual] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [stack, setStack] = useState<Album[] | null>(null);  // The releases of a stack scan, null when it's off
+  const stackRef = useRef(stack);
+  stackRef.current = stack;
+  const check = useTrackerCheck();
   const scanLockRef = useRef(false);
   const releaseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scannedBarcodeRef = useRef('');
@@ -81,6 +86,17 @@ export function useScan(focused: boolean) {
   useEffect(() => {
     if (!active) setTorch(false);
   }, [active]);
+
+  // A stack is added without asking the trackers, so they are asked once it's done
+  const endStack = useCallback(() => {
+    const added = stackRef.current;
+    setStack(null);
+    if (added?.length && configuredTrackers(settingsRef.current).length > 0) check.lookup(added, notify);
+  }, [check.lookup, notify]);
+
+  useEffect(() => {
+    if (!active && stackRef.current) endStack();
+  }, [active, endStack]);
 
   // Read through a ref so saving a key doesn't start a lookup for the open result
   const settingsRef = useRef(settings);
@@ -271,6 +287,26 @@ export function useScan(focused: boolean) {
 
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
+        if (stackRef.current && !typed) {
+          // Nobody is asked in a stack, so the most common pressing is saved as a guess
+          const hit = sortByPopularity(releases)[0]!;
+          const detail = await fetchReleaseDetail(hit.id, token);
+          if (!detail) {
+            fail('Release details unavailable');
+            return;
+          }
+          const album: Album = { ...albumFromRelease(hit, detail), id: Crypto.randomUUID(), barcode: data, addedAt: Date.now() };
+          if (releases.length > 1) album.pressingConfirmed = false;
+          addAlbum(album, lastList.id);
+          setLastAdded(album);
+          setStack((added) => added && [...added, album]);
+          const added = `Added ${album.title}${releases.length > 1 ? ', pressing not confirmed' : ''}`;
+          if (ios) AccessibilityInfo.announceForAccessibility(added);
+          else notify(added);
+          releaseScan();
+          return;
+        }
+
         if (releases.length > 1) {
           openPicker(releases);
           return;
@@ -295,7 +331,7 @@ export function useScan(focused: boolean) {
         });
       }
     },
-    [findBarcode, lists, settings.discogsToken, hasToken, setFrogMode, notify, clear, openPicker, showResult, releaseScan],
+    [findBarcode, lists, lastList.id, addAlbum, settings.discogsToken, hasToken, setFrogMode, notify, clear, openPicker, showResult, releaseScan],
   );
 
   const onScanned = useCallback(
@@ -381,6 +417,8 @@ export function useScan(focused: boolean) {
     setTorch,
     manual,
     setManual,
+    stack: stack && stack.length,
+    toggleStack: () => (stack ? endStack() : setStack([])),
     hasToken,
     settingsLoaded: !settingsLoading,
     notice,

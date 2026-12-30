@@ -68,6 +68,13 @@ export default function ScanScreen() {
               <ScanFrame found={state !== 'idle'} digits={scan.barcode} />
             </>
           )}
+          {scan.active && scan.stack !== null && (
+            <View style={styles.stack} pointerEvents="none">
+              <Text variant="labelLarge" style={styles.stackText}>
+                {scan.stack > 0 ? `Stack · ${scan.stack} added to ${scan.lastList.name}` : 'Stack · adds every scan'}
+              </Text>
+            </View>
+          )}
           {scan.active && state === 'idle' && (
             <View style={styles.cameraButtons} pointerEvents="box-none">
               <IconButton
@@ -77,6 +84,15 @@ export default function ScanScreen() {
                 containerColor="rgba(0, 0, 0, 0.55)"
                 onPress={() => scan.setManual(true)}
                 accessibilityLabel="Look up without scanning"
+                style={styles.cameraButton}
+              />
+              <IconButton
+                icon={scan.stack !== null ? 'layers' : 'layers-outline'}
+                size={24}
+                iconColor={scan.stack !== null ? colors.onPrimaryContainer : '#ffffff'}
+                containerColor={scan.stack !== null ? colors.primaryContainer : 'rgba(0, 0, 0, 0.55)'}
+                onPress={scan.toggleStack}
+                accessibilityLabel={scan.stack !== null ? 'Stop scanning a stack' : 'Scan a stack'}
                 style={styles.cameraButton}
               />
               <IconButton
@@ -246,6 +262,19 @@ const styles = StyleSheet.create({
     bottom: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
+  },
+  stack: {
+    position: 'absolute',
+    top: 12,
+    alignSelf: 'center',
+    maxWidth: '90%',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  stackText: {
+    color: '#ffffff',
   },
   cameraButton: {
     width: 48,

@@ -79,9 +79,22 @@ export default function ScanScreen() {
               <ScanFrame found={state !== 'idle'} digits={scan.barcode} />
             </>
           )}
+          {scan.active && scan.stack !== null && (
+            <View style={styles.stack} pointerEvents="none">
+              <Text style={[styles.footnote, styles.stackText]} dynamicTypeRamp="footnote">
+                {scan.stack > 0 ? `Stack · ${scan.stack} Added to ${scan.lastList.name}` : 'Stack · Adds Every Scan'}
+              </Text>
+            </View>
+          )}
           {scan.active && state === 'idle' && (
             <View style={styles.cameraButtons} pointerEvents="box-none">
               <CameraButton symbol="keyboard" label="Look up without scanning" onPress={enterBarcode} />
+              <CameraButton
+                symbol={scan.stack !== null ? 'square.stack.fill' : 'square.stack'}
+                label={scan.stack !== null ? 'Stop scanning a stack' : 'Scan a stack'}
+                on={scan.stack !== null}
+                onPress={scan.toggleStack}
+              />
               <CameraButton
                 symbol={scan.torch ? 'flashlight.on.fill' : 'flashlight.off.fill'}
                 label={scan.torch ? 'Turn off flashlight' : 'Turn on flashlight'}
@@ -325,6 +338,20 @@ const styles = StyleSheet.create({
     bottom: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
+  },
+  stack: {
+    position: 'absolute',
+    top: 12,
+    alignSelf: 'center',
+    maxWidth: '90%',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+  },
+  stackText: {
+    color: '#ffffff',
+    fontWeight: '600',
   },
   cameraButton: {
     width: 44,
