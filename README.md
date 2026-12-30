@@ -6,7 +6,10 @@ Scan the barcode on a CD or record. Scout looks the release up on Discogs and te
 
 This is a fork of [frog-tools/Scout](https://github.com/frog-tools/Scout). It installs as a separate app (`net.zurani.scout`) next to the original and doesn't share its collection or API keys.
 
-![Screenshot of the Collection screen, which lists scanned releases with their status on RED and OPS](assets/images/screenshot.png)
+<p>
+  <img src="assets/images/screenshot-android.png" width="300" alt="The Collection screen on Android, which lists scanned releases with their status on RED and OPS">
+  <img src="assets/images/screenshot-ios.png" width="300" alt="The Collection screen on iOS">
+</p>
 
 ## Features
 
